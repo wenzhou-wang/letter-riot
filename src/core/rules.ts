@@ -19,12 +19,12 @@ export function judge(word: string, dict: Dictionary, found: ReadonlySet<string>
   return dict.has(word) ? 'ok' : 'invalid';
 }
 
-const RICH_BOARD: Record<GridSize, number> = { 4: 80, 5: 180, 6: 300 };
+const RICH_BOARD: Record<GridSize, number> = { 4: 60, 5: 140, 6: 220 };
 
 /** Rerolls until the board has a satisfying number of words. Deterministic for a given seed. */
 export function makeBoard(config: RoundConfig, dict: Dictionary): { board: Board; solutions: string[] } {
   const rand = seededRandom(config.seed);
-  const target = RICH_BOARD[config.size] * (config.minLength === 3 ? 1 : 0.5);
+  const target = RICH_BOARD[config.size] * (config.minLength === 3 ? 1 : 0.6);
   let best: { board: Board; solutions: string[] } | undefined;
 
   for (let attempt = 0; attempt < 25; attempt++) {

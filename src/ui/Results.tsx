@@ -138,7 +138,7 @@ function Summary({ result, common, newBest, scene, onAgain, onHome }: Props) {
           {list.length > limit && <button class="link" onClick={() => setLimit(limit + PAGE)}>Show more</button>}
           {tab === 'missed' && (
             <button class="link" onClick={() => setEveryWord(!everyWord)}>
-              {everyWord ? 'Show everyday words only' : 'Include rare words'}
+              {everyWord ? 'Show everyday words only' : 'Include less common words'}
             </button>
           )}
         </div>

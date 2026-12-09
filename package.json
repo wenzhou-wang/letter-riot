@@ -10,6 +10,7 @@
     "prebuild": "npm run words",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "pretest": "npm run words",
     "test": "vitest run"
   },
   "dependencies": {
