@@ -31,12 +31,14 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
   const [path, setPath] = useState<number[]>([]);
   const [turns, setTurns] = useState(0);
   const [found, setFound] = useState<FoundWord[]>([]);
-  const [flash, setFlash] = useState<(Flash & { text: string; id: number }) | null>(null);
+  const [notice, setNotice] = useState<{ verdict: Flash['verdict']; text: string; id: number } | null>(null);
+  const [rejected, setRejected] = useState<Flash | null>(null);
 
   const words = useRef<FoundWord[]>([]);
   const left = useRef(config.seconds * 1000);
   const endsAt = useRef(0);
-  const flashTimer = useRef(0);
+  const noticeTimer = useRef(0);
+  const rejectTimer = useRef(0);
   const score = found.reduce((sum, w) => sum + w.points, 0);
 
   useEffect(() => {
@@ -88,7 +90,8 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
     document.addEventListener('visibilitychange', hide);
     return () => {
       document.removeEventListener('visibilitychange', hide);
-      clearTimeout(flashTimer.current);
+      clearTimeout(noticeTimer.current);
+      clearTimeout(rejectTimer.current);
     };
   }, []);
 
@@ -116,14 +119,21 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
       text = word;
     }
 
-    setFlash({ path: selected, verdict, text, id: performance.now() });
-    clearTimeout(flashTimer.current);
-    flashTimer.current = window.setTimeout(() => setFlash(null), 900);
+    setNotice({ verdict, text, id: performance.now() });
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 900);
+    // Only a rejected word colors its tiles after release, and only for a blink.
+    setRejected(verdict === 'ok' ? null : { path: selected, verdict });
+    clearTimeout(rejectTimer.current);
+    rejectTimer.current = window.setTimeout(() => setRejected(null), 180);
   };
 
   const select = (next: number[]) => {
     if (next.length > path.length) sfx.tile(next.length);
-    if (next.length) setFlash(null);
+    if (next.length) {
+      setNotice(null);
+      setRejected(null);
+    }
     setPath(next);
   };
 
@@ -147,10 +157,10 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
         ) : path.length > 0 ? (
           <span class="bubble">{pathToWord(board, path)}</span>
         ) : (
-          flash && (
-            <div class={`feedback ${flash.verdict}`} key={flash.id}>
-              <span class="label">{LABELS[flash.verdict]}</span>
-              <span class="bubble">{flash.text}</span>
+          notice && (
+            <div class={`feedback ${notice.verdict}`} key={notice.id}>
+              <span class="label">{LABELS[notice.verdict]}</span>
+              <span class="bubble">{notice.text}</span>
             </div>
           )
         )}
@@ -160,7 +170,7 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
         board={board}
         path={path}
         turns={turns}
-        flash={flash}
+        flash={rejected}
         concealed={phase === 'countdown' || phase === 'paused'}
         onPath={playing ? select : undefined}
         onSubmit={submit}

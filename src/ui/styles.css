@@ -153,9 +153,9 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
   font-size: calc(var(--board) / var(--n) * 0.52);
   font-weight: 700;
   animation: drop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
-  transition: background 0.1s, color 0.1s, scale 0.1s;
 }
-.tile.selected, .tile.flash-ok { background: var(--selected); color: var(--ink); scale: 1.06; }
+/* The transition only applies while selected, so letting go is instant. */
+.tile.selected { background: var(--selected); color: var(--ink); scale: 1.06; transition: scale 0.08s; }
 .tile.flash-duplicate { background: var(--warn); color: var(--ink); }
 .tile.flash-invalid, .tile.flash-short { background: var(--bad); }
 .board.concealed .tile { opacity: 0.55; }
