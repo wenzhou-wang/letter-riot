@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { makeBoard } from '../core/rules';
 import type { RoundResult } from '../core/types';
 import { Game, type Round } from './Game';
@@ -30,7 +30,8 @@ export function App() {
   };
   useEffect(load, []);
 
-  useEffect(() => {
+  // Layout effect: writes at once, so a quick reload or app switch can't lose a choice.
+  useLayoutEffect(() => {
     persist(saved);
     setMuted(saved.muted);
   }, [saved]);
