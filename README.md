@@ -1,6 +1,6 @@
 # Letter Riot
 
-Mobile-first word grid party game (TypeScript, Preact, Vite). Solo: Classic, Daily, Survival. Multiplayer: private rooms on your own phones.
+Mobile-first word grid party game (TypeScript, Preact, Vite). Solo: Classic, Daily, Survival (stuck for 20 seconds? a hint lights up the start of a word). Multiplayer: private rooms on your own phones. Leaderboards.
 
     npm install
     npm run dev -- --host   # open the "Network" URL on a phone on the same Wi-Fi
@@ -32,3 +32,9 @@ Put it online with a free Cloudflare account:
 Then save `VITE_SERVER_URL=wss://letter-riot.<you>.workers.dev` in `.env.production`, commit and push.
 Without it the live site hides "Play with friends". The server only accepts the site listed in
 `ALLOWED_ORIGINS` in `server/wrangler.jsonc`.
+
+Leaderboards live in the same server: a second Durable Object (`Leaderboard`) with a small SQLite
+table. Daily has one board per day (first score counts); Classic and Survival have an all-time board
+per setup (best score counts). Nothing is sent until a player joins from the results screen, and
+scores are reported by the phone, so they are not tamper-proof. Deploying with `npm run deploy` adds it
+(it is a new migration, `v2`, in `server/wrangler.jsonc`).

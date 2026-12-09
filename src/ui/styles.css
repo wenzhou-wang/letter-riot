@@ -74,6 +74,7 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 
 /* Home */
 .sound { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px; }
+.trophy { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 66px; }
 .friends { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 14px; height: 34px; padding: 0 14px; font-size: 13px; }
 .logo { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: auto 0 6px; padding-top: 48px; }
 .logo-row { display: flex; gap: 5px; }
@@ -157,6 +158,9 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 /* The transition only applies while selected, so letting go is instant. */
 .tile.selected { background: var(--selected); color: var(--ink); scale: 1.06; transition: scale 0.08s; }
 .game .tile.selected { background: var(--picked); color: var(--tile-text); scale: 1; border-color: var(--picked-ring); box-shadow: 0 0 0 2px var(--picked-ring); }
+/* A ring on the slot, so the tile's own animations are left alone. */
+.slot.hint::after { content: ''; position: absolute; inset: calc(var(--board) * 0.011); border-radius: 18%; box-shadow: 0 0 0 3px var(--gold), 0 0 14px 4px rgb(255 216 77 / 0.7); pointer-events: none; animation: glow 0.8s ease-in-out infinite alternate; }
+@keyframes glow { from { opacity: 0.55; } }
 .speck { position: fixed; width: 7px; height: 7px; margin: -3px; border-radius: 50%; background: var(--mint); pointer-events: none; z-index: 4; }
 .board.concealed .tile { opacity: 0.55; }
 
@@ -210,11 +214,28 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .actions { display: flex; gap: 10px; width: 100%; align-items: center; }
 .actions .primary { flex: 1; padding: 12px; }
 
+/* Leaderboard */
+.screen.sheet { position: fixed; inset: 0; z-index: 30; justify-content: flex-start; }
+.leaderboard h2 { margin-top: 44px; font-size: 26px; font-weight: 900; }
+.ranks { min-height: 140px; }
+.standings { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.standings li { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 5px 10px; }
+.standings li.me { background: var(--selected); }
+.standings li.apart { margin-top: 6px; }
+.standings b { min-width: 24px; font-size: 15px; }
+.standings span { flex: 1; overflow-wrap: anywhere; }
+.standings small { display: block; font-size: 11px; opacity: 0.7; }
+.standings strong { font-size: 20px; font-weight: 900; }
+/* Hangs off the score box, so the results layout is exactly what it was. */
+.summary .podium { position: relative; }
+.board-note { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; white-space: nowrap; border-radius: 999px; background: var(--ink); color: var(--gold); box-shadow: 0 3px 0 var(--tile-edge); padding: 5px 12px; font-size: 11px; font-weight: 800; }
+
 /* Multiplayer */
 .back { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 14px; }
 .entry { justify-content: safe center; }
 .entry h2 { font-size: 26px; font-weight: 900; }
-.entry input { width: 100%; font: inherit; font-size: 20px; font-weight: 800; color: var(--ink); background: var(--white); border: 3px solid var(--tile); border-radius: 14px; padding: 10px 14px; user-select: text; -webkit-user-select: text; }
+.entry input, .text-input { width: 100%; font: inherit; font-size: 20px; font-weight: 800; color: var(--ink); background: var(--white); border: 3px solid var(--tile); border-radius: 14px; padding: 10px 14px; user-select: text; -webkit-user-select: text; }
+.overlay .text-input { width: min(100%, 300px); }
 .entry .code-input { text-align: center; letter-spacing: 0.4em; text-transform: uppercase; }
 .room-label { margin-top: 44px; }
 .room-code { display: flex; gap: 8px; }

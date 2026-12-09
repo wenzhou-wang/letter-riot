@@ -1,9 +1,14 @@
 // One Durable Object per room. Rules live in src/core/party.ts; this only moves messages.
 import { DurableObject } from 'cloudflare:workers';
 import * as party from '../../src/core/party';
+import { parsePost, validBoard } from '../../src/core/scores';
+import type { Leaderboard } from './leaderboard';
+
+export { Leaderboard } from './leaderboard';
 
 interface Env {
   ROOMS: DurableObjectNamespace<Room>;
+  LEADERBOARD: DurableObjectNamespace<Leaderboard>;
   /** Comma-separated sites allowed to connect. */
   ALLOWED_ORIGINS: string;
 }
@@ -15,17 +20,56 @@ const MAX_MESSAGE = 20_000;
 /** True under `wrangler dev`, where any page on this machine or Wi-Fi may connect. */
 const isLocal = (host: string) => /^(localhost|127\.0\.0\.1|10\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+)$/.test(host);
 
+const MAX_BODY = 2000;
+
+const allowed = (request: Request, env: Env): boolean =>
+  isLocal(new URL(request.url).hostname) || env.ALLOWED_ORIGINS.split(',').includes(request.headers.get('Origin') ?? '');
+
+async function playerId(key: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
+  return [...hash.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** POST /scores/<board>: post a score, or just read the board. Other sites are turned away. */
+async function scores(request: Request, env: Env, board: string): Promise<Response> {
+  if (!allowed(request, env)) return new Response('Forbidden', { status: 403 });
+  const cors = {
+    'Access-Control-Allow-Origin': request.headers.get('Origin') ?? '',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+  const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: cors });
+
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (request.method !== 'POST') return reply({ error: 'POST only' }, 405);
+
+  const text = await request.text();
+  let body: unknown;
+  try {
+    body = text.length <= MAX_BODY ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  const parsed = parsePost(body);
+  if ('error' in parsed) return reply(parsed, 400);
+  const { key, ...post } = parsed.post;
+  if (!validBoard(board, Date.now(), post.score !== undefined)) return reply({ error: 'No such board' }, 400);
+
+  return reply(await env.LEADERBOARD.get(env.LEADERBOARD.idFromName('all')).record(board, await playerId(key), post));
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const board = url.pathname.match(/^\/scores\/([^/]+)$/)?.[1];
+    if (board) return scores(request, env, decodeURIComponent(board));
+
     const code = url.pathname.match(/^\/room\/([A-Z]{4})$/)?.[1];
     if (!code) return new Response('Letter Riot server', { status: url.pathname === '/' ? 200 : 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
-
-    const origin = request.headers.get('Origin') ?? '';
-    if (!isLocal(url.hostname) && !env.ALLOWED_ORIGINS.split(',').includes(origin)) {
-      return new Response('Forbidden', { status: 403 });
-    }
+    if (!allowed(request, env)) return new Response('Forbidden', { status: 403 });
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
   },
 };

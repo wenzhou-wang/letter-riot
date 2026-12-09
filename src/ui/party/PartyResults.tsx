@@ -156,7 +156,7 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
             <Avatar id={p.id} name={p.name} />
             <span>
               {p.name}{p.id === view.you && ' (you)'}
-              <small>{p.words.length} words · {p.words.filter((w) => w.unique).length} unique</small>
+              <small>{p.words.length} {p.words.length === 1 ? 'word' : 'words'} · {p.words.filter((w) => w.unique).length} unique</small>
             </span>
             <strong>{p.score}</strong>
           </button>

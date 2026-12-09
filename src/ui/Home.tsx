@@ -30,10 +30,11 @@ interface Props {
   onPlay: () => void;
   /** Missing when no room server is configured. */
   onFriends?: () => void;
+  onLeaderboard?: () => void;
   onRetry: () => void;
 }
 
-export function Home({ saved, status, onChange, onPlay, onFriends, onRetry }: Props) {
+export function Home({ saved, status, onChange, onPlay, onFriends, onLeaderboard, onRetry }: Props) {
   const { mode } = saved;
   const daily = saved.daily[today()];
   const best = saved.best[bestKey(configFor(saved))];
@@ -45,6 +46,7 @@ export function Home({ saved, status, onChange, onPlay, onFriends, onRetry }: Pr
       </button>
       {/* In the free corner, so the solo layout stays as it was. */}
       {onFriends && <button class="secondary friends" onClick={onFriends}>Play with friends</button>}
+      {onLeaderboard && <button class="round-button trophy" onClick={onLeaderboard} aria-label="Leaderboard">🏆</button>}
       <Logo />
 
       <div class="modes">

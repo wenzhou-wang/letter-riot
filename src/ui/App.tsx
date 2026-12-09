@@ -3,6 +3,7 @@ import { makeBoard } from '../core/rules';
 import type { RoundResult } from '../core/types';
 import { Game, type Round } from './Game';
 import { Home } from './Home';
+import { Leaderboard, type Start } from './leaderboard/Leaderboard';
 import { codeFromHash, SERVER_URL } from './party/config';
 import { Party } from './party/Party';
 import { Results } from './Results';
@@ -24,6 +25,8 @@ export function App() {
   const [failed, setFailed] = useState(false);
   // An invite link opens straight into the room screen.
   const [screen, setScreen] = useState<Screen>(() => ({ name: SERVER_URL && codeFromHash() ? 'party' : 'home' }));
+
+  const [sheet, setSheet] = useState<Start | null>(null);
 
   const [rounds, setRounds] = useState(0);
   const scene = SCENES[Math.max(0, rounds - 1) % SCENES.length];
@@ -73,14 +76,29 @@ export function App() {
 
   const home = () => setScreen({ name: 'home' });
 
+  const show = () => {
   if (screen.name === 'party') {
     return <Party saved={saved} words={words} onChange={(patch) => setSaved((s) => ({ ...s, ...patch }))} onExit={home} />;
   }
   if (screen.name === 'game' && words) {
-    return <Game key={screen.round.config.seed} round={screen.round} scene={scene} dict={words.dict} onFinish={finish} onQuit={home} />;
+    return <Game key={screen.round.config.seed} round={screen.round} scene={scene} dict={words.dict} hints={screen.round.config.mode === 'daily' ? undefined : words.common} onFinish={finish} onQuit={home} />;
   }
   if (screen.name === 'results' && words) {
-    return <Results scene={scene} result={screen.result} common={words.common} newBest={screen.newBest} onAgain={play} onHome={home} />;
+    return (
+      <Results
+        scene={scene}
+        result={screen.result}
+        common={words.common}
+        newBest={screen.newBest}
+        leaderboard={
+          SERVER_URL
+            ? { name: saved.name, on: saved.leaderboard, onJoin: (name) => setSaved((s) => ({ ...s, name, leaderboard: true })), onOpen: setSheet }
+            : undefined
+        }
+        onAgain={play}
+        onHome={home}
+      />
+    );
   }
   return (
     <Home
@@ -89,7 +107,18 @@ export function App() {
       onChange={(patch) => setSaved({ ...saved, ...patch })}
       onPlay={play}
       onFriends={SERVER_URL ? () => { unlockAudio(); setScreen({ name: 'party' }); } : undefined}
+      onLeaderboard={SERVER_URL ? () => setSheet({ mode: saved.mode, size: saved.size, seconds: saved.seconds, minLength: saved.minLength }) : undefined}
       onRetry={load}
     />
+  );
+  };
+
+  return (
+    <>
+      {show()}
+      {sheet && SERVER_URL && (
+        <Leaderboard start={sheet} saved={saved} onChange={(patch) => setSaved((s) => ({ ...s, ...patch }))} onClose={() => setSheet(null)} />
+      )}
+    </>
   );
 }

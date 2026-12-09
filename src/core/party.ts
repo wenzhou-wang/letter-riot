@@ -80,7 +80,7 @@ export interface RoomState {
 
 export const emptyRoom = (): RoomState => ({ nextId: 1, players: [], rounds: 0, round: null, results: null });
 
-const cleanName = (name: unknown): string =>
+export const cleanName = (name: unknown): string =>
   (typeof name === 'string' ? name : '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Player';
 
 export function join(

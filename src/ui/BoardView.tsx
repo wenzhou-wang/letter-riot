@@ -15,6 +15,8 @@ interface Props {
   /** Quarter turns clockwise. Letters stay upright. */
   turns?: number;
   flash?: Flash | null;
+  /** Tiles that glow to point at a word. */
+  hint?: number[];
   concealed?: boolean;
   /** Omit both for a display-only board. */
   onPath?: (path: number[]) => void;
@@ -30,7 +32,7 @@ export function displayOrder(size: number, turns: number): number[] {
   return order;
 }
 
-export function BoardView({ board, path, turns = 0, flash, concealed, onPath, onSubmit }: Props) {
+export function BoardView({ board, path, turns = 0, flash, hint, concealed, onPath, onSubmit }: Props) {
   const { size, cells } = board;
   const order = useMemo(() => displayOrder(size, turns), [size, turns]);
   const position = useMemo(() => {
@@ -157,7 +159,7 @@ export function BoardView({ board, path, turns = 0, flash, concealed, onPath, on
         const { row, col } = position[cell];
         const state = path.includes(cell) ? 'selected' : '';
         return (
-          <div key={cell} class="slot" style={{ left: `${(col * 100) / size}%`, top: `${(row * 100) / size}%` }}>
+          <div key={cell} class={hint?.includes(cell) ? 'slot hint' : 'slot'} style={{ left: `${(col * 100) / size}%`, top: `${(row * 100) / size}%` }}>
             <div
               ref={(node) => {
                 tiles.current[cell] = node;

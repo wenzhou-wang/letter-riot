@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { pathToWord } from '../core/board';
+import { HINT_AFTER, hintTiles, pickHint } from '../core/hints';
 import type { Dictionary } from '../core/dictionary';
 import { judge, SURVIVAL_CAP_SECONDS, survivalBonus, wordPoints } from '../core/rules';
 import type { Board, FoundWord, RoundConfig, RoundResult } from '../core/types';
@@ -23,6 +24,8 @@ export interface Live {
 }
 
 interface Props {
+  /** Everyday words. Giving it turns on hints for a player who gets stuck. */
+  hints?: ReadonlySet<string>;
   live?: Live;
   round: Round;
   dict: Dictionary;
@@ -33,7 +36,7 @@ interface Props {
 
 const LABELS = { ok: 'Added', duplicate: 'Already added', short: 'Too short', invalid: 'Not a word' };
 
-export function Game({ round, dict, scene, live, onFinish, onQuit }: Props) {
+export function Game({ round, dict, scene, live, hints, onFinish, onQuit }: Props) {
   const { config, board, solutions } = round;
   const [phase, setPhase] = useState<'countdown' | 'playing' | 'paused' | 'over'>(() =>
     live && Date.now() >= live.startsAt ? 'playing' : 'countdown',
@@ -52,6 +55,11 @@ export function Game({ round, dict, scene, live, onFinish, onQuit }: Props) {
   const [flash, setFlash] = useState<Flash | null>(null);
 
   const words = useRef<FoundWord[]>(found);
+  const [hint, setHint] = useState<number[]>([]);
+  /** Seconds played since the last attempt, the word being hinted, and how many tiles show. */
+  const idle = useRef(0);
+  const target = useRef<number[] | null>(null);
+  const shown = useRef(0);
   const left = useRef(config.seconds * 1000);
   const endsAt = useRef(0);
   const score = found.reduce((sum, w) => sum + w.points, 0);
@@ -103,6 +111,21 @@ export function Game({ round, dict, scene, live, onFinish, onQuit }: Props) {
     };
   }, [phase]);
 
+  // Stuck for a while? Light up the start of a word, then a little more every few seconds.
+  useEffect(() => {
+    if (phase !== 'playing' || !hints) return;
+    const id = setInterval(() => {
+      if (++idle.current < HINT_AFTER) return;
+      target.current ??= pickHint(board, solutions, new Set(words.current.map((w) => w.word)), hints);
+      const tiles = target.current ? hintTiles(target.current, idle.current) : [];
+      if (tiles.length === shown.current) return;
+      if (shown.current === 0) sfx.hint();
+      shown.current = tiles.length;
+      setHint(tiles);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [phase]);
+
   // Hold on the final board for a moment, then show results.
   useEffect(() => {
     if (phase !== 'over') return;
@@ -123,6 +146,11 @@ export function Game({ round, dict, scene, live, onFinish, onQuit }: Props) {
 
   const submit = (selected: number[]) => {
     if (phase !== 'playing' || selected.length < 2) return;
+    // Any attempt counts as trying: the hint goes away and the wait starts over.
+    idle.current = 0;
+    target.current = null;
+    if (shown.current) setHint([]);
+    shown.current = 0;
     const word = pathToWord(board, selected);
     const verdict = judge(word, dict, new Set(words.current.map((w) => w.word)), config.minLength);
     let text: string;
@@ -196,6 +224,7 @@ export function Game({ round, dict, scene, live, onFinish, onQuit }: Props) {
         path={path}
         turns={turns}
         flash={flash}
+        hint={playing ? hint : undefined}
         concealed={phase === 'countdown' || phase === 'paused'}
         onPath={playing ? select : undefined}
         onSubmit={submit}

@@ -54,6 +54,9 @@ export const sfx = {
   go() {
     tone(1040, 0.35);
   },
+  hint() {
+    tone(880, 0.14, 'sine', 0, 0.06);
+  },
   warn() {
     tone(988, 0.05, 'square', 0, 0.04);
   },

@@ -8,6 +8,8 @@ export interface Saved {
   muted: boolean;
   /** Shown to friends in multiplayer. */
   name: string;
+  /** Opted in to posting scores to the leaderboard. Nothing is sent until then. */
+  leaderboard: boolean;
   best: Record<string, number>;
   /** First score of each day; later plays are practice. */
   daily: Record<string, number>;
@@ -23,6 +25,7 @@ const DEFAULTS: Saved = {
   minLength: 3,
   muted: false,
   name: '',
+  leaderboard: false,
   best: {},
   daily: {},
 };
