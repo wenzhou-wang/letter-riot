@@ -58,10 +58,30 @@ export function BoardView({ board, path, turns = 0, flash, concealed, onPath, on
     return order[Math.floor(row) * size + Math.floor(col)];
   };
 
+  /** Ends the current gesture. A swipe submits, and so does tapping the last tile again. */
+  const release = () => {
+    const g = gesture.current;
+    gesture.current = null;
+    if (g?.dragged || g?.submitOnUp) {
+      const word = live.current;
+      update([]);
+      onSubmit?.(word);
+    }
+  };
+
   const down = (e: PointerEvent) => {
-    if (!onPath || gesture.current) return;
+    if (!onPath) return;
     const cell = cellAt(e.clientX, e.clientY, false);
     if (cell === null) return;
+    if (gesture.current?.dragged) {
+      // A second finger must not break a swipe. A new *first* finger means the old "up" got lost.
+      if (!e.isPrimary) return;
+      gesture.current = null;
+      update([]);
+    } else {
+      // Fast two-thumb tapping lands the next finger before the last one lifts.
+      release();
+    }
     e.preventDefault();
     el.current!.setPointerCapture(e.pointerId);
 
@@ -93,18 +113,11 @@ export function BoardView({ board, path, turns = 0, flash, concealed, onPath, on
   };
 
   const up = (e: PointerEvent) => {
-    const g = gesture.current;
-    if (!g || g.id !== e.pointerId) return;
-    gesture.current = null;
-    // A drag submits on release. Taps build a word; tapping the last tile again submits.
-    if (g.dragged || g.submitOnUp) {
-      const word = live.current;
-      update([]);
-      onSubmit?.(word);
-    }
+    if (gesture.current?.id === e.pointerId) release();
   };
 
-  const cancel = () => {
+  const cancel = (e: PointerEvent) => {
+    if (gesture.current?.id !== e.pointerId) return;
     gesture.current = null;
     update([]);
   };
@@ -118,10 +131,10 @@ export function BoardView({ board, path, turns = 0, flash, concealed, onPath, on
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={cancel}
-      onLostPointerCapture={(e) => {
-        // The browser took the finger away without an "up" (e.g. a system gesture).
-        if (e.target === el.current && gesture.current?.id === e.pointerId) cancel();
-      }}
+      // The browser took the finger away without an "up" (e.g. a system gesture).
+      onLostPointerCapture={(e) => e.target === el.current && cancel(e)}
+      // Stops iOS treating quick taps as a double-tap zoom or magnifier gesture.
+      onTouchStart={onPath ? (e) => e.preventDefault() : undefined}
     >
       {cells.map((face, cell) => {
         const { row, col } = position[cell];
