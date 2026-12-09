@@ -1,0 +1,29 @@
+/* All colors and type live here. */
+:root {
+  --font: 'Montserrat Variable', ui-rounded, system-ui, sans-serif;
+
+  --ink: #2b014d;
+  --tile: #34064f;
+  --tile-edge: #1d0236;
+  --tile-text: #ffffff;
+  --selected: #36fe85;
+  --mint: #15feca;
+  --warn: #ffd84d;
+  --bad: #ff4f6d;
+  --white: #ffffff;
+  --panel: rgb(255 255 255 / 0.9);
+
+  --bg-home: radial-gradient(ellipse 90% 55% at 50% 42%, #90fffd 0%, rgb(144 255 253 / 0) 70%),
+    linear-gradient(170deg, #4abcfa 0%, #25a7fc 55%, #6e84f6 100%);
+
+  --timer-up: #f4586c;
+  --added: #86f8b6;
+  --podium: linear-gradient(180deg, #4b0f8c, #34064f);
+  --pink: #ff74dc;
+  --gold: #ffd84d;
+}
+
+/* One scene per round, in rotation. */
+.scene-blue { --scene: linear-gradient(160deg, #6676f7 0%, #28c8f7 60%, #26f6fa 100%); }
+.scene-pink { --scene: linear-gradient(180deg, #ee58cc 0%, #de52e9 55%, #e775f1 100%); }
+.scene-sunset { --scene: linear-gradient(135deg, #fcdda4 0%, #f7bb7f 28%, #ed49a3 68%, #d71da6 100%); }

@@ -1,0 +1,6 @@
+node_modules
+dist
+public/words.txt
+public/common.txt
+public/licenses.txt
+.DS_Store

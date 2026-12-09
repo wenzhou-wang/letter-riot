@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'preact/hooks';
+import { makeBoard } from '../core/rules';
+import type { RoundResult } from '../core/types';
+import { Game, type Round } from './Game';
+import { Home } from './Home';
+import { Results } from './Results';
+import { setMuted, unlockAudio } from './sound';
+import { bestKey, configFor, loadSaved, persist, type Saved } from './storage';
+import { loadWords, type WordData } from './words';
+
+const SCENES = ['blue', 'pink', 'sunset'] as const;
+
+type Screen =
+  | { name: 'home' }
+  | { name: 'game'; round: Round }
+  | { name: 'results'; result: RoundResult; newBest: boolean };
+
+export function App() {
+  const [saved, setSaved] = useState<Saved>(loadSaved);
+  const [words, setWords] = useState<WordData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+
+  const [rounds, setRounds] = useState(0);
+  const scene = SCENES[Math.max(0, rounds - 1) % SCENES.length];
+
+  const load = () => {
+    setFailed(false);
+    loadWords().then(setWords, () => setFailed(true));
+  };
+  useEffect(load, []);
+
+  useEffect(() => {
+    persist(saved);
+    setMuted(saved.muted);
+  }, [saved]);
+
+  const play = () => {
+    if (!words) return;
+    unlockAudio();
+    setRounds(rounds + 1);
+    const config = configFor(saved);
+    setScreen({ name: 'game', round: { config, ...makeBoard(config, words.dict) } });
+  };
+
+  const finish = (result: RoundResult) => {
+    const { config, score } = result;
+    const key = bestKey(config);
+    const previous = saved.best[key];
+    const newBest = config.mode !== 'daily' && score > (previous ?? 0);
+    const day = config.mode === 'daily' ? config.seed.replace('daily:', '') : null;
+    setSaved({
+      ...saved,
+      best: newBest ? { ...saved.best, [key]: score } : saved.best,
+      daily: day && saved.daily[day] === undefined ? { ...saved.daily, [day]: score } : saved.daily,
+    });
+    setScreen({ name: 'results', result, newBest });
+  };
+
+  const home = () => setScreen({ name: 'home' });
+
+  if (screen.name === 'game' && words) {
+    return <Game key={screen.round.config.seed} round={screen.round} scene={scene} dict={words.dict} onFinish={finish} onQuit={home} />;
+  }
+  if (screen.name === 'results' && words) {
+    return <Results scene={scene} result={screen.result} common={words.common} newBest={screen.newBest} onAgain={play} onHome={home} />;
+  }
+  return (
+    <Home
+      saved={saved}
+      status={words ? 'ready' : failed ? 'error' : 'loading'}
+      onChange={(patch) => setSaved({ ...saved, ...patch })}
+      onPlay={play}
+      onRetry={load}
+    />
+  );
+}
