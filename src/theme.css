@@ -17,6 +17,11 @@
     linear-gradient(170deg, #4abcfa 0%, #25a7fc 55%, #6e84f6 100%);
 
   --timer-up: #f4586c;
+  --picked: #7115b7;
+  --picked-ring: #dcb4ff;
+  --release-flash: #c29af1;
+  --flash-bad: #fd4a51;
+  --flash-duplicate: #faff01;
   --added: #86f8b6;
   --podium: linear-gradient(180deg, #4b0f8c, #34064f);
   --pink: #ff74dc;

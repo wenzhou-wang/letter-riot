@@ -1,7 +1,8 @@
-import { useMemo, useRef } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { isAdjacent } from '../core/board';
 import type { Verdict } from '../core/rules';
 import type { Board } from '../core/types';
+import { animatePick, animateRelease, sparkle } from './tileFx';
 
 export interface Flash {
   path: number[];
@@ -39,6 +40,22 @@ export function BoardView({ board, path, turns = 0, flash, concealed, onPath, on
   }, [order, size]);
 
   const el = useRef<HTMLDivElement>(null);
+  const tiles = useRef<(HTMLDivElement | null)[]>([]);
+
+  // Release: the word's tiles show the verdict. Starting the next word cuts it short.
+  useLayoutEffect(() => {
+    if (!flash) return;
+    if (flash.verdict === 'ok') sparkle(tiles.current[flash.path[flash.path.length - 1]]!);
+    const running = flash.path.flatMap((cell) => animateRelease(tiles.current[cell]!, flash.verdict));
+    return () => running.forEach((animation) => animation.cancel());
+  }, [flash]);
+
+  const previous = useRef<number[]>([]);
+  useLayoutEffect(() => {
+    const added = path.filter((cell) => !previous.current.includes(cell));
+    previous.current = path;
+    if (onPath) added.forEach((cell) => animatePick(tiles.current[cell]!));
+  }, [path]);
   const live = useRef(path);
   live.current = path;
   const gesture = useRef<{ id: number; cell: number; dragged: boolean; submitOnUp: boolean } | null>(null);
@@ -138,10 +155,14 @@ export function BoardView({ board, path, turns = 0, flash, concealed, onPath, on
     >
       {cells.map((face, cell) => {
         const { row, col } = position[cell];
-        const state = path.includes(cell) ? 'selected' : flash?.path.includes(cell) ? `flash-${flash.verdict}` : '';
+        const state = path.includes(cell) ? 'selected' : '';
         return (
           <div key={cell} class="slot" style={{ left: `${(col * 100) / size}%`, top: `${(row * 100) / size}%` }}>
-            <div class={`tile ${state}`} style={{ animationDelay: `${(row + col) * 45}ms` }}>
+            <div
+              ref={(node) => {
+                tiles.current[cell] = node;
+              }}
+              class={`tile ${state}`} style={{ animationDelay: `${(row + col) * 45}ms` }}>
               {concealed ? '' : face === 'QU' ? 'Qu' : face}
             </div>
           </div>
