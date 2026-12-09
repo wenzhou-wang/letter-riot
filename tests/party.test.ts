@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import * as party from '../src/core/party';
+import type { RoundSetup } from '../src/core/party';
+
+const setup: RoundSetup = {
+  board: { size: 4, cells: ['C', 'A', 'X', 'X', 'X', 'T', 'S', 'X', 'QU', 'I', 'X', 'X', 'X', 'X', 'X', 'X'] },
+  seconds: 60,
+  minLength: 3,
+};
+
+function roomOf(...names: string[]) {
+  const room = party.emptyRoom();
+  const ids = names.map((name, i) => {
+    const result = party.join(room, { key: `key-${name}-0000`, name, create: i === 0 });
+    return (result as { id: number }).id;
+  });
+  return { room, ids };
+}
+
+describe('joining', () => {
+  it('refuses unknown codes and taken codes', () => {
+    expect(party.join(party.emptyRoom(), { key: 'abcdefgh', name: 'a', create: false })).toHaveProperty('error');
+    const { room } = roomOf('ann');
+    expect(party.join(room, { key: 'someone-else', name: 'b', create: true })).toHaveProperty('error');
+  });
+
+  it('gives a returning phone the same player, and the host role back', () => {
+    const { room, ids: [ann, bo] } = roomOf('ann', 'bo');
+    party.disconnect(room, ann);
+    expect(party.hostId(room)).toBe(bo);
+    expect(party.join(room, { key: 'key-ann-0000', name: 'Ann', create: false })).toEqual({ id: ann });
+    expect(party.hostId(room)).toBe(ann);
+    expect(room.players).toHaveLength(2);
+  });
+
+  it('never sends rejoin keys to players', () => {
+    const { room, ids: [ann] } = roomOf('ann', 'bo');
+    expect(JSON.stringify(party.view(room, ann, 0))).not.toContain('key-');
+  });
+
+  it('has a player limit', () => {
+    const { room } = roomOf(...Array.from({ length: party.MAX_PLAYERS }, (_, i) => `p${i}`));
+    expect(party.join(room, { key: 'one-too-many', name: 'x', create: false })).toHaveProperty('error');
+  });
+});
+
+describe('a round', () => {
+  it('only lets the host start, with a sensible board', () => {
+    const { room, ids: [ann, bo] } = roomOf('ann', 'bo');
+    expect(party.start(room, bo, setup, 0)).toBe(false);
+    expect(party.start(room, ann, { ...setup, board: { size: 4, cells: ['A'] } }, 0)).toBe(false);
+    expect(party.start(room, ann, setup, 0)).toBe(true);
+    expect(party.start(room, ann, setup, 0)).toBe(false);
+  });
+
+  it('keeps only words that fit the board', () => {
+    const { room, ids: [ann] } = roomOf('ann');
+    party.start(room, ann, setup, 0);
+    party.addWords(room, ann, { round: 1, words: ['cat', 'cat', 'dog', 'at', 'CAT', 42, 'quit'] }, 5000);
+    expect(room.round!.words[ann]).toEqual(['cat', 'quit']);
+    expect(party.addWords(room, ann, { round: 2, words: ['act'] }, 5000)).toBe(false);
+  });
+
+  it('ignores words sent long after the clock ran out', () => {
+    const { room, ids: [ann] } = roomOf('ann');
+    party.start(room, ann, setup, 0);
+    expect(party.addWords(room, ann, { round: 1, words: ['cat'] }, room.round!.endsAt + party.GRACE_MS + 1)).toBe(false);
+  });
+
+  it('waits for every connected phone, but not forever', () => {
+    const { room, ids: [ann, bo] } = roomOf('ann', 'bo');
+    party.start(room, ann, setup, 0);
+    const end = room.round!.endsAt;
+    party.addWords(room, ann, { round: 1, words: [], done: true }, end);
+    expect(party.finishIfReady(room, end)).toBe(false);
+    expect(party.finishIfReady(room, end + party.GRACE_MS)).toBe(true);
+    expect(party.view(room, bo, end).phase).toBe('results');
+  });
+
+  it('doubles words nobody else found, and keeps the words of a phone that dropped', () => {
+    const { room, ids: [ann, bo] } = roomOf('ann', 'bo');
+    party.start(room, ann, setup, 0);
+    party.addWords(room, bo, { round: 1, words: ['cat', 'cats'] }, 10_000);
+    party.disconnect(room, bo);
+    const end = room.round!.endsAt;
+    party.addWords(room, ann, { round: 1, words: ['cat'], done: true }, end);
+    expect(party.finishIfReady(room, end)).toBe(true);
+    // cat: shared, 1 point. cats: only Bo, 2 doubled.
+    expect(room.results!.map((p) => [p.name, p.score])).toEqual([['bo', 5], ['ann', 1]]);
+  });
+
+  it('gives no bonus when playing alone', () => {
+    expect(party.standings([{ id: 1, name: 'a', words: ['cats'] }])[0].score).toBe(2);
+  });
+});

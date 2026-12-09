@@ -1,0 +1,212 @@
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { findPath } from '../../core/board';
+import type { RoomView, Standing } from '../../core/party';
+import type { Board } from '../../core/types';
+import { BoardView } from '../BoardView';
+import { confetti } from '../fx';
+import { sfx } from '../sound';
+import { Avatar, playerColor } from './Avatar';
+
+interface Props {
+  view: RoomView;
+  results: Standing[];
+  board: Board;
+  solutions: string[];
+  common: Set<string>;
+  scene: string;
+  onAgain: () => void;
+  onSettings: () => void;
+  onLeave: () => void;
+}
+
+const PAGE = 120;
+const byLength = (a: string, b: string) => b.length - a.length || a.localeCompare(b);
+
+/** What the shared TV would show: every word, who found it, and the scores climbing. */
+function Tally({ results, board, scene, you, onDone }: { results: Standing[]; board: Board; scene: string; you: number; onDone: () => void }) {
+  const queue = useMemo(() => {
+    const words = new Map<string, { id: number; name: string; points: number; unique: boolean }[]>();
+    for (const { id, name, words: mine } of results) {
+      for (const { word, points, unique } of mine) {
+        words.set(word, [...(words.get(word) ?? []), { id, name, points, unique }]);
+      }
+    }
+    // Shortest first, building up to the longest.
+    return [...words].sort(([a], [b]) => byLength(b, a));
+  }, [results]);
+
+  const [counted, setCounted] = useState(0);
+  const step = Math.min(900, Math.max(160, 15000 / queue.length));
+
+  useEffect(() => {
+    const done = counted === queue.length;
+    const id = setTimeout(
+      () => {
+        if (done) return onDone();
+        sfx.tile(Math.min(12, queue[counted][0].length * 2));
+        setCounted(counted + 1);
+      },
+      done ? 1600 : step,
+    );
+    return () => clearTimeout(id);
+  }, [counted]);
+
+  const [word, finders] = queue[counted - 1] ?? ['', []];
+  const running = new Map<number, number>();
+  for (const [, list] of queue.slice(0, counted)) {
+    for (const f of list) running.set(f.id, (running.get(f.id) ?? 0) + f.points);
+  }
+  const top = Math.max(1, results[0].score);
+
+  return (
+    <main class={`screen results tally party-tally scene-${scene}`}>
+      <div class="tally-stage">
+        <BoardView board={board} path={(word && findPath(board, word)) || []} />
+        <div class="meter">
+          <div class="track"><i style={{ height: `${(counted * 100) / queue.length}%` }} /></div>
+          <dl>
+            <div><dt>Total words</dt><dd>{queue.length}</dd></div>
+            <div><dt>Counted</dt><dd>{counted}</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="tally-word">
+        {word && (
+          <>
+            <span class="bubble" key={word}>{word}</span>
+            <b key={counted}>+{finders[0].points}</b>
+          </>
+        )}
+      </div>
+      <p class={`finders ${finders[0]?.unique ? 'unique' : ''}`}>
+        {finders[0]?.unique ? `Only ${finders[0].name}! Double points` : finders.map((f) => f.name).join(', ')}
+      </p>
+
+      <section class={`scores ${results.length > 5 ? 'many' : ''}`}>
+        {[...results].sort((a, b) => a.id - b.id).map((p) => (
+          <div class={`score-row ${finders.some((f) => f.id === p.id) ? 'hit' : ''}`} key={p.id}>
+            <Avatar id={p.id} name={p.name} />
+            <div class="bar">
+              <i style={{ width: `${((running.get(p.id) ?? 0) * 100) / top}%`, background: playerColor(p.id) }} />
+              <span>{p.name}{p.id === you && ' (you)'}</span>
+            </div>
+            <strong>{running.get(p.id) ?? 0}</strong>
+          </div>
+        ))}
+      </section>
+
+      <button class="secondary" onClick={onDone}>Skip</button>
+    </main>
+  );
+}
+
+function Standings({ view, results, board, solutions, common, scene, onAgain, onSettings, onLeave }: Props) {
+  const mine = results.find((p) => p.id === view.you);
+  const [selected, setSelected] = useState(mine?.id ?? results[0].id);
+  const [tab, setTab] = useState<'player' | 'missed'>('player');
+  const [limit, setLimit] = useState(PAGE);
+  const [picked, setPicked] = useState('');
+
+  const best = results[0].score;
+  const winners = results.filter((p) => p.score === best);
+  const won = best > 0 && winners.some((p) => p.id === view.you);
+
+  useEffect(() => {
+    if (won) confetti(120);
+  }, []);
+
+  const missed = useMemo(() => {
+    const found = new Set(results.flatMap((p) => p.words.map((w) => w.word)));
+    return solutions.filter((w) => !found.has(w) && common.has(w)).sort(byLength);
+  }, [results, solutions, common]);
+
+  const player = results.find((p) => p.id === selected) ?? results[0];
+  const host = view.players.find((p) => p.host);
+  const title =
+    best === 0 ? "Time's up!" : winners.length > 1 ? "It's a tie!" : won ? 'You win!' : `${winners[0].name} wins!`;
+  const show = (next: 'player' | 'missed') => {
+    setTab(next);
+    setLimit(PAGE);
+  };
+
+  return (
+    <main class={`screen results party-results scene-${scene}`}>
+      <header class="banner">
+        {best > 0 && <div class="stars" aria-hidden="true">★★★</div>}
+        <h2>{title}</h2>
+      </header>
+
+      <div class="summary">
+        <BoardView board={board} path={(picked && findPath(board, picked)) || []} />
+      </div>
+
+      <section class="ranking">
+        {results.map((p) => (
+          <button
+            key={p.id}
+            class={`rank ${p.id === player.id && tab === 'player' ? 'on' : ''}`}
+            onClick={() => {
+              setSelected(p.id);
+              show('player');
+            }}
+          >
+            {/* Equal scores share a place. */}
+            <b>{results.findIndex((other) => other.score === p.score) + 1}</b>
+            <Avatar id={p.id} name={p.name} />
+            <span>
+              {p.name}{p.id === view.you && ' (you)'}
+              <small>{p.words.length} words · {p.words.filter((w) => w.unique).length} unique</small>
+            </span>
+            <strong>{p.score}</strong>
+          </button>
+        ))}
+      </section>
+
+      <section class="panel words">
+        <div class="segments">
+          <button class={tab === 'player' ? 'on' : ''} onClick={() => show('player')}>
+            {player.id === view.you ? 'Your words' : `${player.name}'s words`}
+          </button>
+          <button class={tab === 'missed' ? 'on' : ''} onClick={() => show('missed')}>Nobody found ({missed.length})</button>
+        </div>
+        <div class="list">
+          {tab === 'player'
+            ? player.words.slice(0, limit).map((w) => (
+                <button key={w.word} class={`chip ${w.unique ? 'unique' : ''} ${w.word === picked ? 'on' : ''}`} onClick={() => setPicked(w.word)}>
+                  {w.word} <b>{w.points}</b>
+                </button>
+              ))
+            : missed.slice(0, limit).map((word) => (
+                <button key={word} class={`chip ${word === picked ? 'on' : ''}`} onClick={() => setPicked(word)}>{word}</button>
+              ))}
+          {(tab === 'player' ? player.words : missed).length === 0 && <p class="note">No words here.</p>}
+          {(tab === 'player' ? player.words : missed).length > limit && (
+            <button class="link" onClick={() => setLimit(limit + PAGE)}>Show more</button>
+          )}
+        </div>
+      </section>
+
+      <footer class="actions">
+        <button class="secondary" onClick={onLeave}>Leave</button>
+        {host?.id === view.you ? (
+          <>
+            <button class="secondary" onClick={onSettings}>Settings</button>
+            <button class="primary" onClick={onAgain}>Play again</button>
+          </>
+        ) : (
+          <p class="note waiting">Waiting for {host?.name ?? 'the host'} to start the next round</p>
+        )}
+      </footer>
+    </main>
+  );
+}
+
+export function PartyResults(props: Props) {
+  const [counting, setCounting] = useState(() => props.results.some((p) => p.words.length > 0));
+  return counting ? (
+    <Tally results={props.results} board={props.board} scene={props.scene} you={props.view.you} onDone={() => setCounting(false)} />
+  ) : (
+    <Standings {...props} />
+  );
+}

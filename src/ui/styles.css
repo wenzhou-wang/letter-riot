@@ -74,6 +74,7 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 
 /* Home */
 .sound { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px; }
+.friends { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 14px; height: 34px; padding: 0 14px; font-size: 13px; }
 .logo { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: auto 0 6px; padding-top: 48px; }
 .logo-row { display: flex; gap: 5px; }
 .logo-tile {
@@ -208,6 +209,55 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .link { width: 100%; padding: 8px; font-size: 13px; text-decoration: underline; }
 .actions { display: flex; gap: 10px; width: 100%; align-items: center; }
 .actions .primary { flex: 1; padding: 12px; }
+
+/* Multiplayer */
+.back { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 14px; }
+.entry { justify-content: safe center; }
+.entry h2 { font-size: 26px; font-weight: 900; }
+.entry input { width: 100%; font: inherit; font-size: 20px; font-weight: 800; color: var(--ink); background: var(--white); border: 3px solid var(--tile); border-radius: 14px; padding: 10px 14px; user-select: text; -webkit-user-select: text; }
+.entry .code-input { text-align: center; letter-spacing: 0.4em; text-transform: uppercase; }
+.room-label { margin-top: 44px; }
+.room-code { display: flex; gap: 8px; }
+.link-text { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.players { gap: 8px; }
+.player { display: flex; align-items: center; gap: 10px; }
+.player span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+.player small { font-size: 11px; text-transform: uppercase; }
+.player.away { opacity: 0.5; }
+.avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); color: var(--ink); font-size: 14px; font-weight: 900; flex-shrink: 0; }
+.party-tally .tally-stage { margin-top: 8px; }
+.finders { min-height: 20px; font-size: 14px; font-weight: 800; text-align: center; }
+.finders.unique { background: var(--gold); border-radius: 999px; padding: 2px 14px; }
+.scores { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-bottom: auto; min-height: 0; overflow-y: auto; padding: 3px; }
+.score-row { display: flex; align-items: center; gap: 8px; }
+.score-row .bar { position: relative; flex: 1; height: 30px; border-radius: 999px; background: var(--panel); overflow: hidden; }
+.score-row .bar i { position: absolute; inset: 0 auto 0 0; transition: width 0.25s; }
+.score-row .bar span { position: relative; display: block; padding: 0 12px; line-height: 30px; font-size: 13px; white-space: nowrap; }
+.score-row strong { min-width: 36px; font-size: 20px; font-weight: 900; text-align: right; }
+.score-row.hit .bar { box-shadow: 0 0 0 3px var(--white); }
+.ranking { width: 100%; display: flex; flex-direction: column; gap: 6px; max-height: 26dvh; overflow-y: auto; flex-shrink: 0; }
+.rank { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 14px; padding: 6px 12px; text-align: left; flex-shrink: 0; }
+.rank > span:nth-of-type(2) { flex: 1; }
+.rank small { display: block; font-size: 11px; opacity: 0.7; }
+.rank strong { font-size: 24px; font-weight: 900; }
+.rank.on { background: var(--selected); }
+.list .chip.unique { background: var(--gold); }
+.list .chip.unique.on { background: var(--selected); }
+.waiting { flex: 1; }
+/* Up to a dozen players still fit on a small phone. */
+.scores.many { gap: 3px; }
+.scores.many .avatar { width: 22px; height: 22px; font-size: 11px; }
+.scores.many .bar { height: 22px; }
+.scores.many .bar span { line-height: 22px; font-size: 12px; }
+.scores.many strong { font-size: 15px; }
+.party-results .summary .board { --board: min(34vw, 150px, 18dvh); }
+.party-results .words { min-height: 140px; }
+.party-tally .tally-stage .board { --board: min(56vw, 240px, 27dvh); }
+.actions .secondary + .secondary ~ .primary { font-size: 19px; white-space: nowrap; }
+.actions .secondary + .secondary, .actions .secondary:first-child:nth-last-child(3) { padding-inline: 15px; }
+.waiting-room { justify-content: center; }
+.waiting-room .board { --board: min(70vw, 300px, 40dvh); }
+.reconnecting { position: fixed; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; z-index: 20; background: var(--timer-up); color: var(--white); border-radius: 999px; padding: 5px 16px; font-size: 13px; font-weight: 800; white-space: nowrap; }
 
 .confetti { position: fixed; top: 0; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; z-index: 10; }
 

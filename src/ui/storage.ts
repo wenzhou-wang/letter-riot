@@ -6,6 +6,8 @@ export interface Saved {
   seconds: number;
   minLength: 3 | 4;
   muted: boolean;
+  /** Shown to friends in multiplayer. */
+  name: string;
   best: Record<string, number>;
   /** First score of each day; later plays are practice. */
   daily: Record<string, number>;
@@ -20,6 +22,7 @@ const DEFAULTS: Saved = {
   seconds: 90,
   minLength: 3,
   muted: false,
+  name: '',
   best: {},
   daily: {},
 };

@@ -8,7 +8,7 @@ const MODES: { id: Mode; name: string; blurb: string }[] = [
   { id: 'survival', name: 'Survival', blurb: 'Words add time' },
 ];
 
-function Choice<T extends number>(props: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
+export function Choice<T extends number>(props: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
   return (
     <div class="choice">
       <span>{props.label}</span>
@@ -28,10 +28,12 @@ interface Props {
   status: 'loading' | 'ready' | 'error';
   onChange: (patch: Partial<Saved>) => void;
   onPlay: () => void;
+  /** Missing when no room server is configured. */
+  onFriends?: () => void;
   onRetry: () => void;
 }
 
-export function Home({ saved, status, onChange, onPlay, onRetry }: Props) {
+export function Home({ saved, status, onChange, onPlay, onFriends, onRetry }: Props) {
   const { mode } = saved;
   const daily = saved.daily[today()];
   const best = saved.best[bestKey(configFor(saved))];
@@ -41,6 +43,8 @@ export function Home({ saved, status, onChange, onPlay, onRetry }: Props) {
       <button class="round-button sound" onClick={() => onChange({ muted: !saved.muted })} aria-label={saved.muted ? 'Turn sound on' : 'Turn sound off'}>
         {saved.muted ? '🔇' : '🔊'}
       </button>
+      {/* In the free corner, so the solo layout stays as it was. */}
+      {onFriends && <button class="secondary friends" onClick={onFriends}>Play with friends</button>}
       <Logo />
 
       <div class="modes">

@@ -1,0 +1,230 @@
+// Multiplayer room rules and the messages between phones and server.
+// No DOM and no server APIs, so both sides share it and tests can drive it directly.
+import { findPath } from './board';
+import { wordPoints } from './rules';
+import type { Board } from './types';
+
+export const MAX_PLAYERS = 12;
+const MAX_WORDS = 600;
+export const COUNTDOWN_MS = 3000;
+/** How long to wait for last words after the clock ends. */
+export const GRACE_MS = 4000;
+
+export interface RoundSetup {
+  board: Board;
+  seconds: number;
+  minLength: 3 | 4;
+}
+
+export interface PlayerInfo {
+  id: number;
+  name: string;
+  online: boolean;
+  host: boolean;
+}
+
+export interface ScoredWord {
+  word: string;
+  points: number;
+  /** Nobody else found it: worth double. */
+  unique: boolean;
+}
+
+export interface Standing {
+  id: number;
+  name: string;
+  score: number;
+  words: ScoredWord[];
+}
+
+export interface LiveRound extends RoundSetup {
+  number: number;
+  /** Milliseconds from the moment of sending, so phone clocks don't have to agree. */
+  startsIn: number;
+  endsIn: number;
+  yourWords: string[];
+}
+
+export type ClientMessage =
+  | { type: 'join'; key: string; name: string; create: boolean }
+  | { type: 'start'; round: RoundSetup }
+  | { type: 'words'; round: number; words: string[]; done?: boolean }
+  | { type: 'leave' };
+
+export interface RoomView {
+  type: 'state';
+  you: number;
+  players: PlayerInfo[];
+  phase: 'lobby' | 'playing' | 'results';
+  round: LiveRound | null;
+  results: Standing[] | null;
+}
+
+export type ServerMessage = RoomView | { type: 'error'; message: string };
+
+export interface RoomState {
+  nextId: number;
+  /** `key` is each phone's secret for rejoining; it is never sent to anyone. */
+  players: { id: number; key: string; name: string; online: boolean }[];
+  rounds: number;
+  round: null | {
+    number: number;
+    setup: RoundSetup;
+    startsAt: number;
+    endsAt: number;
+    words: Record<number, string[]>;
+    done: number[];
+  };
+  results: Standing[] | null;
+}
+
+export const emptyRoom = (): RoomState => ({ nextId: 1, players: [], rounds: 0, round: null, results: null });
+
+const cleanName = (name: unknown): string =>
+  (typeof name === 'string' ? name : '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Player';
+
+export function join(
+  room: RoomState,
+  message: { key: unknown; name: unknown; create: unknown },
+): { id: number } | { error: string } {
+  const { key } = message;
+  if (typeof key !== 'string' || key.length < 8 || key.length > 64) return { error: 'Something went wrong. Reload the page.' };
+
+  const known = room.players.find((p) => p.key === key);
+  if (known) {
+    known.online = true;
+    known.name = cleanName(message.name);
+    return { id: known.id };
+  }
+  if (message.create) {
+    if (room.players.some((p) => p.online)) return { error: 'That room code is taken. Try again.' };
+    Object.assign(room, emptyRoom());
+  } else if (room.players.length === 0) {
+    return { error: 'No room with that code.' };
+  }
+  if (room.players.length >= MAX_PLAYERS) {
+    // Make space by dropping someone who left long enough to be marked away.
+    const away = room.players.findIndex((p) => !p.online);
+    if (away < 0) return { error: 'That room is full.' };
+    room.players.splice(away, 1);
+  }
+  const id = room.nextId++;
+  room.players.push({ id, key, name: cleanName(message.name), online: true });
+  return { id };
+}
+
+export function disconnect(room: RoomState, id: number): void {
+  const player = room.players.find((p) => p.id === id);
+  if (player) player.online = false;
+}
+
+export function leave(room: RoomState, id: number): void {
+  room.players = room.players.filter((p) => p.id !== id);
+  if (room.round) delete room.round.words[id];
+}
+
+/** The longest-standing player who is connected, so the creator gets the role back on return. */
+export const hostId = (room: RoomState): number | undefined => room.players.find((p) => p.online)?.id;
+
+const playing = (room: RoomState): boolean => room.round !== null && room.results === null;
+
+function validSetup(setup: RoundSetup | undefined): setup is RoundSetup {
+  const size = setup?.board?.size;
+  return (
+    (size === 4 || size === 5 || size === 6) &&
+    Array.isArray(setup!.board.cells) &&
+    setup!.board.cells.length === size * size &&
+    setup!.board.cells.every((face) => typeof face === 'string' && /^([A-Z]|QU)$/.test(face)) &&
+    Number.isInteger(setup!.seconds) &&
+    setup!.seconds >= 10 &&
+    setup!.seconds <= 600 &&
+    (setup!.minLength === 3 || setup!.minLength === 4)
+  );
+}
+
+export function start(room: RoomState, id: number, setup: RoundSetup | undefined, now: number): boolean {
+  if (id !== hostId(room) || playing(room) || !validSetup(setup)) return false;
+  const startsAt = now + COUNTDOWN_MS;
+  room.results = null;
+  room.round = {
+    number: ++room.rounds,
+    setup: { board: { size: setup.board.size, cells: [...setup.board.cells] }, seconds: setup.seconds, minLength: setup.minLength },
+    startsAt,
+    endsAt: startsAt + setup.seconds * 1000,
+    words: {},
+    done: [],
+  };
+  return true;
+}
+
+export function addWords(
+  room: RoomState,
+  id: number,
+  message: { round: unknown; words: unknown; done?: unknown },
+  now: number,
+): boolean {
+  const { round } = room;
+  if (!round || room.results || message.round !== round.number || now > round.endsAt + GRACE_MS) return false;
+  if (!Array.isArray(message.words) || !room.players.some((p) => p.id === id)) return false;
+
+  const mine = new Set(round.words[id] ?? []);
+  for (const word of message.words.slice(0, MAX_WORDS)) {
+    if (mine.size >= MAX_WORDS) break;
+    // Phones check the dictionary; here we only make sure the word fits this board.
+    if (typeof word !== 'string' || word.length < round.setup.minLength || word.length > 72 || !/^[a-z]+$/.test(word)) continue;
+    if (!mine.has(word) && findPath(round.setup.board, word)) mine.add(word);
+  }
+  round.words[id] = [...mine];
+  if (message.done && !round.done.includes(id)) round.done.push(id);
+  return true;
+}
+
+export function standings(entries: { id: number; name: string; words: string[] }[]): Standing[] {
+  const finders = new Map<string, number>();
+  for (const { words } of entries) for (const word of words) finders.set(word, (finders.get(word) ?? 0) + 1);
+
+  return entries
+    .map(({ id, name, words }) => {
+      const scored = words.map((word) => {
+        const unique = entries.length > 1 && finders.get(word) === 1;
+        return { word, unique, points: wordPoints(word) * (unique ? 2 : 1) };
+      });
+      scored.sort((a, b) => b.word.length - a.word.length || a.word.localeCompare(b.word));
+      return { id, name, words: scored, score: scored.reduce((sum, w) => sum + w.points, 0) };
+    })
+    .sort((a, b) => b.score - a.score || b.words.length - a.words.length || a.id - b.id);
+}
+
+/** Scores the round once the clock has run out and everyone connected has reported, or after the grace period. */
+export function finishIfReady(room: RoomState, now: number): boolean {
+  const { round } = room;
+  if (!round || room.results) return false;
+  const everyoneIn = room.players.filter((p) => p.online).every((p) => round.done.includes(p.id));
+  // A phone's clock may run a touch ahead of ours.
+  if (!(now >= round.endsAt + GRACE_MS || (everyoneIn && now >= round.endsAt - 1500))) return false;
+
+  const took = room.players.filter((p) => p.online || round.words[p.id]?.length);
+  room.results = standings(took.map((p) => ({ id: p.id, name: p.name, words: round.words[p.id] ?? [] })));
+  return true;
+}
+
+export const deadline = (room: RoomState): number | null => (playing(room) ? room.round!.endsAt + GRACE_MS : null);
+
+export function view(room: RoomState, id: number, now: number): RoomView {
+  const host = hostId(room);
+  const { round, results } = room;
+  return {
+    type: 'state',
+    you: id,
+    players: room.players.map((p) => ({ id: p.id, name: p.name, online: p.online, host: p.id === host })),
+    phase: !round ? 'lobby' : results ? 'results' : 'playing',
+    round: round && {
+      ...round.setup,
+      number: round.number,
+      startsIn: round.startsAt - now,
+      endsIn: round.endsAt - now,
+      yourWords: round.words[id] ?? [],
+    },
+    results,
+  };
+}

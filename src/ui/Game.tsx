@@ -13,7 +13,17 @@ export interface Round {
   solutions: string[];
 }
 
+/** A shared round: the clock belongs to the room, so there is no pausing. */
+export interface Live {
+  startsAt: number;
+  endsAt: number;
+  /** Words already counted, when rejoining mid-round. */
+  words: string[];
+  onWord: (word: string) => void;
+}
+
 interface Props {
+  live?: Live;
   round: Round;
   dict: Dictionary;
   scene: string;
@@ -23,18 +33,25 @@ interface Props {
 
 const LABELS = { ok: 'Added', duplicate: 'Already added', short: 'Too short', invalid: 'Not a word' };
 
-export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
+export function Game({ round, dict, scene, live, onFinish, onQuit }: Props) {
   const { config, board, solutions } = round;
-  const [phase, setPhase] = useState<'countdown' | 'playing' | 'paused' | 'over'>('countdown');
+  const [phase, setPhase] = useState<'countdown' | 'playing' | 'paused' | 'over'>(() =>
+    live && Date.now() >= live.startsAt ? 'playing' : 'countdown',
+  );
   const [count, setCount] = useState(3);
-  const [remaining, setRemaining] = useState(config.seconds * 1000);
+  const [leaving, setLeaving] = useState(false);
+  const [remaining, setRemaining] = useState(() =>
+    live ? Math.max(0, Math.min(config.seconds * 1000, live.endsAt - Date.now())) : config.seconds * 1000,
+  );
   const [path, setPath] = useState<number[]>([]);
   const [turns, setTurns] = useState(0);
-  const [found, setFound] = useState<FoundWord[]>([]);
+  const [found, setFound] = useState<FoundWord[]>(() =>
+    (live?.words ?? []).map((word) => ({ word, points: wordPoints(word) })).reverse(),
+  );
   const [notice, setNotice] = useState<{ verdict: Flash['verdict']; text: string; id: number } | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
 
-  const words = useRef<FoundWord[]>([]);
+  const words = useRef<FoundWord[]>(found);
   const left = useRef(config.seconds * 1000);
   const endsAt = useRef(0);
   const score = found.reduce((sum, w) => sum + w.points, 0);
@@ -43,16 +60,30 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
     if (phase !== 'countdown') return;
     if (count > 0) sfx.count();
     else sfx.go();
+    if (live) return;
     const id = setTimeout(() => (count > 0 ? setCount(count - 1) : setPhase('playing')), count > 0 ? 700 : 500);
     return () => clearTimeout(id);
   }, [phase, count]);
 
+  // Shared rounds count down to the same moment on every phone.
+  useEffect(() => {
+    if (!live || phase !== 'countdown') return;
+    const id = setInterval(() => {
+      const ms = live.startsAt - Date.now();
+      if (ms <= 0) setPhase('playing');
+      else setCount(ms > 600 ? Math.min(3, Math.ceil((ms - 600) / 800)) : 0);
+    }, 50);
+    return () => clearInterval(id);
+  }, [phase]);
+
   useEffect(() => {
     if (phase !== 'playing') return;
-    endsAt.current = performance.now() + left.current;
+    // Wall-clock time for shared rounds: it keeps running while a phone sleeps.
+    const now = () => (live ? Date.now() : performance.now());
+    endsAt.current = live ? live.endsAt : now() + left.current;
     let lastWarned = 0;
     const id = setInterval(() => {
-      const ms = Math.max(0, endsAt.current - performance.now());
+      const ms = Math.max(0, endsAt.current - now());
       setRemaining(ms);
       const second = Math.ceil(ms / 1000);
       if (second <= 5 && second > 0 && second !== lastWarned) {
@@ -68,7 +99,7 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
     }, 100);
     return () => {
       clearInterval(id);
-      left.current = Math.max(0, endsAt.current - performance.now());
+      left.current = Math.max(0, endsAt.current - now());
     };
   }, [phase]);
 
@@ -82,8 +113,9 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
     return () => clearTimeout(id);
   }, [phase]);
 
-  // Leaving the app pauses the clock.
+  // Leaving the app pauses the clock, except in a shared round.
   useEffect(() => {
+    if (live) return;
     const hide = () => document.hidden && setPhase((p) => (p === 'over' ? p : 'paused'));
     document.addEventListener('visibilitychange', hide);
     return () => document.removeEventListener('visibilitychange', hide);
@@ -100,6 +132,7 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
       words.current = [{ word, points }, ...words.current];
       setFound(words.current);
       sfx.good(word.length);
+      live?.onWord(word);
       text = `${word} +${points}`;
       if (config.mode === 'survival') {
         const bonus = survivalBonus(word);
@@ -134,7 +167,9 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
   return (
     <main class={`screen game scene-${scene} ${phase === 'over' ? 'time-up' : ''}`}>
       <header class="hud">
-        <button class="round-button" onClick={() => setPhase('paused')} aria-label="Pause">❚❚</button>
+        <button class="round-button" onClick={() => (live ? setLeaving(true) : setPhase('paused'))} aria-label={live ? 'Leave game' : 'Pause'}>
+          {live ? '✕' : '❚❚'}
+        </button>
         <TimerPill seconds={seconds} fraction={remaining / 1000 / full} />
         <div class="score" key={score}>
           <small>Score</small>
@@ -184,6 +219,13 @@ export function Game({ round, dict, scene, onFinish, onQuit }: Props) {
             ))}
             <text class="face" x="150" y="150">{count || 'GO'}</text>
           </svg>
+        </div>
+      )}
+      {leaving && phase !== 'over' && (
+        <div class="overlay paused">
+          <h2>Leave game?</h2>
+          <button class="primary" onClick={() => setLeaving(false)}>Keep playing</button>
+          <button class="secondary" onClick={onQuit}>Leave</button>
         </div>
       )}
       {phase === 'paused' && (

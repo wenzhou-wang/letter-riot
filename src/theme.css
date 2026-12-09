@@ -26,6 +26,15 @@
   --podium: linear-gradient(180deg, #4b0f8c, #34064f);
   --pink: #ff74dc;
   --gold: #ffd84d;
+
+  --player-1: #36fe85;
+  --player-2: #ffd84d;
+  --player-3: #ff74dc;
+  --player-4: #4abcfa;
+  --player-5: #ff9a52;
+  --player-6: #b794ff;
+  --player-7: #15feca;
+  --player-8: #ff7186;
 }
 
 /* One scene per round, in rotation. */

@@ -4,3 +4,5 @@ public/words.txt
 public/common.txt
 public/licenses.txt
 .DS_Store
+.wrangler
+.dev.vars

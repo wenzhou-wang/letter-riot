@@ -3,6 +3,8 @@ import { makeBoard } from '../core/rules';
 import type { RoundResult } from '../core/types';
 import { Game, type Round } from './Game';
 import { Home } from './Home';
+import { codeFromHash, SERVER_URL } from './party/config';
+import { Party } from './party/Party';
 import { Results } from './Results';
 import { setMuted, unlockAudio } from './sound';
 import { bestKey, configFor, loadSaved, persist, type Saved } from './storage';
@@ -12,6 +14,7 @@ const SCENES = ['blue', 'pink', 'sunset'] as const;
 
 type Screen =
   | { name: 'home' }
+  | { name: 'party' }
   | { name: 'game'; round: Round }
   | { name: 'results'; result: RoundResult; newBest: boolean };
 
@@ -19,7 +22,8 @@ export function App() {
   const [saved, setSaved] = useState<Saved>(loadSaved);
   const [words, setWords] = useState<WordData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  // An invite link opens straight into the room screen.
+  const [screen, setScreen] = useState<Screen>(() => ({ name: SERVER_URL && codeFromHash() ? 'party' : 'home' }));
 
   const [rounds, setRounds] = useState(0);
   const scene = SCENES[Math.max(0, rounds - 1) % SCENES.length];
@@ -29,6 +33,15 @@ export function App() {
     loadWords().then(setWords, () => setFailed(true));
   };
   useEffect(load, []);
+
+  // Tapping an invite while the game is already open only changes the hash.
+  useEffect(() => {
+    const invited = () => {
+      if (SERVER_URL && codeFromHash()) setScreen((s) => (s.name === 'home' ? { name: 'party' } : s));
+    };
+    window.addEventListener('hashchange', invited);
+    return () => window.removeEventListener('hashchange', invited);
+  }, []);
 
   // Layout effect: writes at once, so a quick reload or app switch can't lose a choice.
   useLayoutEffect(() => {
@@ -60,6 +73,9 @@ export function App() {
 
   const home = () => setScreen({ name: 'home' });
 
+  if (screen.name === 'party') {
+    return <Party saved={saved} words={words} onChange={(patch) => setSaved((s) => ({ ...s, ...patch }))} onExit={home} />;
+  }
   if (screen.name === 'game' && words) {
     return <Game key={screen.round.config.seed} round={screen.round} scene={scene} dict={words.dict} onFinish={finish} onQuit={home} />;
   }
@@ -72,6 +88,7 @@ export function App() {
       status={words ? 'ready' : failed ? 'error' : 'loading'}
       onChange={(patch) => setSaved({ ...saved, ...patch })}
       onPlay={play}
+      onFriends={SERVER_URL ? () => { unlockAudio(); setScreen({ name: 'party' }); } : undefined}
       onRetry={load}
     />
   );
