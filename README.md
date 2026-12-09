@@ -10,4 +10,5 @@ Mobile-first word grid party game (TypeScript, Preact, Vite). Solo: Classic, Dai
 - `src/core/` - game logic with no DOM, so a multiplayer server can reuse it
 - `src/ui/` - screens, touch input, sound, effects
 - `src/theme.css` - colors and font
-- `scripts/build-words.mjs` - builds the word lists
+- `data/cel.txt` - the dictionary: [Common English Lexicon](https://github.com/Fj00/CEL) (MIT)
+- `scripts/build-words.mjs` - builds the word lists; add or block words there
