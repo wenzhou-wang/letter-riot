@@ -61,6 +61,7 @@ describe('rules', () => {
 
   it('builds the same board for the same seed', () => {
     const config = { mode: 'daily', size: 4, seconds: 90, minLength: 3, seed: '2026-12-08' } as const;
-    expect(makeBoard(config, dict).board).toEqual(makeBoard(config, dict).board);
+    const deal = () => makeBoard(config, dict, new Set()).board;
+    expect(deal()).toEqual(deal());
   });
 });

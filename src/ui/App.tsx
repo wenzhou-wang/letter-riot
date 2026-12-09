@@ -41,7 +41,7 @@ export function App() {
     unlockAudio();
     setRounds(rounds + 1);
     const config = configFor(saved);
-    setScreen({ name: 'game', round: { config, ...makeBoard(config, words.dict) } });
+    setScreen({ name: 'game', round: { config, ...makeBoard(config, words.dict, words.common) } });
   };
 
   const finish = (result: RoundResult) => {
