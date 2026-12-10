@@ -88,6 +88,13 @@ export const sfx = {
   warn() {
     tone(988, 0.05, 'square', 0, 0.04);
   },
+  /** Da-da-da-daaa: a held chord with sparkles on top. */
+  win() {
+    [523, 659, 784].forEach((f, i) => tone(f, 0.14, 'triangle', i * 0.12));
+    [523, 659, 784, 1047].forEach((f) => tone(f, 0.9, 'triangle', 0.38, 0.07));
+    [1568, 2093, 1760, 2637, 2093, 3136].forEach((f, i) => tone(f, 0.12, 'sine', 0.5 + i * 0.09, 0.04));
+    buzz([60, 60, 60, 60, 220]);
+  },
   end() {
     [784, 659, 523].forEach((f, i) => tone(f, 0.3, 'triangle', i * 0.14));
     buzz(200);

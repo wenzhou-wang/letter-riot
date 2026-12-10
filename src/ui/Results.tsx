@@ -95,6 +95,7 @@ function Summary({ result, common, newBest, scene, leaderboard: lb, onAgain, onH
 
   useEffect(() => {
     if (score > 0) confetti(newBest ? 120 : 60);
+    if (newBest) sfx.win();
   }, []);
 
   const list = tab === 'found' ? mine : everyWord ? missed : missed.filter((w) => common.has(w));

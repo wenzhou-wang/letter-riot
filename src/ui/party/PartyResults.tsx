@@ -119,7 +119,10 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
   const won = best > 0 && winners.some((p) => p.id === view.you);
 
   useEffect(() => {
-    if (won) confetti(120);
+    if (won) {
+      confetti(120);
+      sfx.win();
+    }
   }, []);
 
   const missed = useMemo(() => {
