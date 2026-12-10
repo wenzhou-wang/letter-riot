@@ -35,6 +35,7 @@ Without it the live site hides "Play with friends". The server only accepts the 
 
 Leaderboards live in the same server: a second Durable Object (`Leaderboard`) with a small SQLite
 table. Daily has one board per day (first score counts); Classic and Survival have an all-time board
-per setup (best score counts). Nothing is sent until a player joins from the results screen, and
+per setup (best score counts). Rounds with friends count on the Classic board, without the double
+points for unique words. Nothing is sent until a player joins from the results screen, and
 scores are reported by the phone, so they are not tamper-proof. Deploying with `npm run deploy` adds it
 (it is a new migration, `v2`, in `server/wrangler.jsonc`).

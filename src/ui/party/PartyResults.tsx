@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { findPath } from '../../core/board';
 import type { RoomView, Standing } from '../../core/party';
-import type { Board } from '../../core/types';
+import { wordPoints } from '../../core/rules';
+import type { Board, RoundConfig, RoundResult } from '../../core/types';
 import { BoardView } from '../BoardView';
 import { confetti } from '../fx';
+import { useScorePost, type LeaderboardLink } from '../leaderboard/useScorePost';
 import { sfx } from '../sound';
 import { Avatar, playerColor } from './Avatar';
 
@@ -11,6 +13,8 @@ interface Props {
   view: RoomView;
   results: Standing[];
   board: Board;
+  config: RoundConfig;
+  leaderboard?: LeaderboardLink;
   solutions: string[];
   common: Set<string>;
   scene: string;
@@ -101,7 +105,9 @@ function Tally({ results, board, scene, you, onDone }: { results: Standing[]; bo
   );
 }
 
-function Standings({ view, results, board, solutions, common, scene, onAgain, onSettings, onLeave }: Props) {
+type Posting = ReturnType<typeof useScorePost> & { score: number };
+
+function Standings({ view, results, board, solutions, common, scene, onAgain, onSettings, onLeave, score, badge, prompt }: Props & Posting) {
   const mine = results.find((p) => p.id === view.you);
   const [selected, setSelected] = useState(mine?.id ?? results[0].id);
   const [tab, setTab] = useState<'player' | 'missed'>('player');
@@ -138,6 +144,13 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
       </header>
 
       <div class="summary">
+        {badge && (
+          <div class="podium">
+            <strong>{score}</strong>
+            without doubles
+            {badge}
+          </div>
+        )}
         <BoardView board={board} path={(picked && findPath(board, picked)) || []} />
       </div>
 
@@ -198,15 +211,26 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
           <p class="note waiting">Waiting for {host?.name ?? 'the host'} to start the next round</p>
         )}
       </footer>
+
+      {prompt}
     </main>
   );
 }
 
 export function PartyResults(props: Props) {
   const [counting, setCounting] = useState(() => props.results.some((p) => p.words.length > 0));
+
+  // The leaderboard compares with solo rounds, so it leaves out the double points.
+  const found = (props.results.find((p) => p.id === props.view.you)?.words ?? []).map(({ word }) => ({ word, points: wordPoints(word) }));
+  const own: RoundResult = { config: props.config, board: props.board, solutions: props.solutions, found, score: found.reduce((sum, w) => sum + w.points, 0) };
+  // Posted here, not on the standings, so it isn't lost if the next round starts during the count.
+  const posting = useScorePost(own, props.leaderboard);
+  // Don't leave the leaderboard covering the next round.
+  useEffect(() => () => props.leaderboard?.onClose(), []);
+
   return counting ? (
     <Tally results={props.results} board={props.board} scene={props.scene} you={props.view.you} onDone={() => setCounting(false)} />
   ) : (
-    <Standings {...props} />
+    <Standings {...props} {...posting} score={own.score} />
   );
 }

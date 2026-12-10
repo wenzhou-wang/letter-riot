@@ -76,9 +76,13 @@ export function App() {
 
   const home = () => setScreen({ name: 'home' });
 
+  const leaderboard = SERVER_URL
+    ? { name: saved.name, on: saved.leaderboard, onJoin: (name: string) => setSaved((s) => ({ ...s, name, leaderboard: true })), onOpen: setSheet, onClose: () => setSheet(null) }
+    : undefined;
+
   const show = () => {
   if (screen.name === 'party') {
-    return <Party saved={saved} words={words} onChange={(patch) => setSaved((s) => ({ ...s, ...patch }))} onExit={home} />;
+    return <Party saved={saved} words={words} leaderboard={leaderboard} onChange={(patch) => setSaved((s) => ({ ...s, ...patch }))} onExit={home} />;
   }
   if (screen.name === 'game' && words) {
     return <Game key={screen.round.config.seed} round={screen.round} scene={scene} dict={words.dict} hints={screen.round.config.mode === 'daily' ? undefined : words.common} onFinish={finish} onQuit={home} />;
@@ -90,11 +94,7 @@ export function App() {
         result={screen.result}
         common={words.common}
         newBest={screen.newBest}
-        leaderboard={
-          SERVER_URL
-            ? { name: saved.name, on: saved.leaderboard, onJoin: (name) => setSaved((s) => ({ ...s, name, leaderboard: true })), onOpen: setSheet }
-            : undefined
-        }
+        leaderboard={leaderboard}
         onAgain={play}
         onHome={home}
       />

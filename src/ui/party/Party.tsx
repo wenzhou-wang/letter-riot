@@ -5,6 +5,7 @@ import { solve } from '../../core/solver';
 import { BoardView } from '../BoardView';
 import { Game } from '../Game';
 import { unlockAudio } from '../sound';
+import type { LeaderboardLink } from '../leaderboard/useScorePost';
 import type { Saved } from '../storage';
 import type { WordData } from '../words';
 import { codeFromHash, newCode, playerKey, SERVER_URL } from './config';
@@ -17,6 +18,7 @@ const SCENES = ['blue', 'pink', 'sunset'] as const;
 interface Props {
   saved: Saved;
   words: WordData | null;
+  leaderboard?: LeaderboardLink;
   onChange: (patch: Partial<Saved>) => void;
   onExit: () => void;
 }
@@ -28,7 +30,7 @@ interface Snapshot {
   endsAt: number;
 }
 
-export function Party({ saved, words, onChange, onExit }: Props) {
+export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
   const [invite] = useState(codeFromHash);
   const [name, setName] = useState(saved.name);
   const [typed, setTyped] = useState('');
@@ -165,6 +167,7 @@ export function Party({ saved, words, onChange, onExit }: Props) {
     if (view.phase === 'lobby' || !round || (view.phase === 'results' && settings)) {
       return <Lobby code={session.code} view={view} saved={saved} ready={!!words} onChange={onChange} onStart={start} onLeave={leave} />;
     }
+    const config = { mode: 'classic' as const, size: round.board.size, seconds: round.seconds, minLength: round.minLength, seed: `${session.code}-${round.number}` };
     if (view.phase === 'results' && view.results?.length) {
       return (
         <PartyResults
@@ -172,6 +175,8 @@ export function Party({ saved, words, onChange, onExit }: Props) {
           view={view}
           results={view.results}
           board={round.board}
+          config={config}
+          leaderboard={leaderboard}
           solutions={solutions}
           common={words.common}
           scene={scene}
@@ -191,7 +196,6 @@ export function Party({ saved, words, onChange, onExit }: Props) {
         </main>
       );
     }
-    const config = { mode: 'classic' as const, size: round.board.size, seconds: round.seconds, minLength: round.minLength, seed: `${session.code}-${round.number}` };
     return (
       <Game
         key={config.seed}
