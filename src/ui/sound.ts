@@ -6,11 +6,39 @@ export function setMuted(value: boolean): void {
   muted = value;
 }
 
+/** Set when the app is put away: iOS can bring the old context back silent, or not at all. */
+let stale = false;
+
 /** Must be called from a tap: mobile browsers block audio until then. */
 export function unlockAudio(): void {
   if (typeof AudioContext === 'undefined') return;
+  if (stale) {
+    void ctx?.close().catch(() => {});
+    ctx = undefined;
+    stale = false;
+  }
   ctx ??= new AudioContext();
-  void ctx.resume();
+  if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    const current = ctx;
+    if (!current) return;
+    if (document.hidden) {
+      stale = true;
+      return;
+    }
+    // Wake it for sounds that come before the next touch, like a friend starting a round.
+    void current.suspend().catch(() => {});
+    setTimeout(() => {
+      if (current === ctx) void current.resume().catch(() => {});
+    }, 300);
+  });
+  // The next touch swaps in a fresh context. Capture phase, so it is ready for that tap's own sound.
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
+    document.addEventListener(type, () => { if (ctx) unlockAudio(); }, true);
+  }
 }
 
 function tone(freq: number, length: number, type: OscillatorType = 'triangle', delay = 0, volume = 0.12): void {
