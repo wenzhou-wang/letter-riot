@@ -217,7 +217,8 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 /* Leaderboard */
 .screen.sheet { position: fixed; inset: 0; z-index: 30; justify-content: flex-start; }
 .leaderboard h2 { margin-top: 44px; font-size: 26px; font-weight: 900; }
-.ranks { min-height: 140px; }
+/* Fills the spare height, never under 240px, and scrolls its own rows. */
+.ranks { flex: 1 0 240px; overflow-y: auto; }
 .standings { list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .standings li { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 5px 10px; }
 .standings li.me { background: var(--selected); }
