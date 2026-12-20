@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { findPath } from '../core/board';
 import { wordPoints } from '../core/rules';
+import { byLength as lengthStats } from '../core/stats';
 import type { RoundResult } from '../core/types';
 import { BoardView } from './BoardView';
 import { confetti } from './fx';
+import { LengthGroups } from './LengthGroups';
 import { useScorePost, type LeaderboardLink } from './leaderboard/useScorePost';
 import { sfx } from './sound';
 
@@ -85,6 +87,7 @@ function Summary({ result, common, newBest, scene, leaderboard: lb, onAgain, onH
   const mine = found.map((w) => w.word).sort(byLength);
   const have = new Set(mine);
   const missed = solutions.filter((w) => !have.has(w));
+  const stats = useMemo(() => lengthStats(solutions, have), []);
 
   const [tab, setTab] = useState<'found' | 'missed'>(mine.length ? 'found' : 'missed');
   const [everyWord, setEveryWord] = useState(false);
@@ -135,12 +138,18 @@ function Summary({ result, common, newBest, scene, leaderboard: lb, onAgain, onH
           <button class={tab === 'missed' ? 'on' : ''} onClick={() => show('missed')}>Missed ({missed.length})</button>
         </div>
         <div class="list">
-          {list.slice(0, limit).map((word) => (
-            <button key={word} class={`chip ${word === picked ? 'on' : ''}`} onClick={() => setPicked(word)}>
-              {word} <b>{wordPoints(word)}</b>
-            </button>
-          ))}
-          {list.length === 0 && <p class="note">No words here.</p>}
+          <LengthGroups
+            stats={stats}
+            items={list.map((word) => ({ word }))}
+            limit={limit}
+            showEmpty={tab === 'found'}
+            chip={({ word }) => (
+              <button key={word} class={`chip ${word === picked ? 'on' : ''}`} onClick={() => setPicked(word)}>
+                {word} <b>{wordPoints(word)}</b>
+              </button>
+            )}
+          />
+          {list.length === 0 && (tab === 'missed' || stats.length === 0) && <p class="note">No words here.</p>}
           {list.length > limit && <button class="link" onClick={() => setLimit(limit + PAGE)}>Show more</button>}
           {tab === 'missed' && (
             <button class="link" onClick={() => setEveryWord(!everyWord)}>

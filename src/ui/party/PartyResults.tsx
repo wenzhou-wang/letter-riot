@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { findPath } from '../../core/board';
+import { byLength as lengthStats } from '../../core/stats';
 import type { RoomView, Standing } from '../../core/party';
 import { wordPoints } from '../../core/rules';
 import type { Board, RoundConfig, RoundResult } from '../../core/types';
 import { BoardView } from '../BoardView';
 import { confetti } from '../fx';
+import { LengthGroups } from '../LengthGroups';
 import { useScorePost, type LeaderboardLink } from '../leaderboard/useScorePost';
 import { sfx } from '../sound';
 import { Avatar, playerColor } from './Avatar';
+import { LeaveConfirm } from './LeaveConfirm';
 
 interface Props {
   view: RoomView;
@@ -113,6 +116,7 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
   const [tab, setTab] = useState<'player' | 'missed'>('player');
   const [limit, setLimit] = useState(PAGE);
   const [picked, setPicked] = useState('');
+  const [leaving, setLeaving] = useState(false);
 
   const best = results[0].score;
   const winners = results.filter((p) => p.score === best);
@@ -125,12 +129,13 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
     }
   }, []);
 
-  const missed = useMemo(() => {
-    const found = new Set(results.flatMap((p) => p.words.map((w) => w.word)));
-    return solutions.filter((w) => !found.has(w) && common.has(w)).sort(byLength);
-  }, [results, solutions, common]);
+  const everyone = useMemo(() => new Set(results.flatMap((p) => p.words.map((w) => w.word))), [results]);
+  const missed = useMemo(() => solutions.filter((w) => !everyone.has(w) && common.has(w)).sort(byLength), [everyone, solutions, common]);
+  // Progress by word length: what the group found together, and what the selected player found.
+  const together = useMemo(() => lengthStats(solutions, everyone), [everyone, solutions]);
 
   const player = results.find((p) => p.id === selected) ?? results[0];
+  const theirs = useMemo(() => lengthStats(solutions, new Set(player.words.map((w) => w.word))), [solutions, player]);
   const host = view.players.find((p) => p.host);
   const title =
     best === 0 ? "Time's up!" : winners.length > 1 ? "It's a tie!" : won ? 'You win!' : `${winners[0].name} wins!`;
@@ -187,16 +192,30 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
           <button class={tab === 'missed' ? 'on' : ''} onClick={() => show('missed')}>Nobody found ({missed.length})</button>
         </div>
         <div class="list">
-          {tab === 'player'
-            ? player.words.slice(0, limit).map((w) => (
+          {tab === 'player' ? (
+            <LengthGroups
+              stats={theirs}
+              items={player.words}
+              limit={limit}
+              showEmpty
+              chip={(w) => (
                 <button key={w.word} class={`chip ${w.unique ? 'unique' : ''} ${w.word === picked ? 'on' : ''}`} onClick={() => setPicked(w.word)}>
                   {w.word} <b>{w.points}</b>
                 </button>
-              ))
-            : missed.slice(0, limit).map((word) => (
+              )}
+            />
+          ) : (
+            <LengthGroups
+              stats={together}
+              items={missed.map((word) => ({ word }))}
+              limit={limit}
+              showEmpty={false}
+              chip={({ word }) => (
                 <button key={word} class={`chip ${word === picked ? 'on' : ''}`} onClick={() => setPicked(word)}>{word}</button>
-              ))}
-          {(tab === 'player' ? player.words : missed).length === 0 && <p class="note">No words here.</p>}
+              )}
+            />
+          )}
+          {(tab === 'player' ? player.words : missed).length === 0 && (tab === 'missed' || together.length === 0) && <p class="note">No words here.</p>}
           {(tab === 'player' ? player.words : missed).length > limit && (
             <button class="link" onClick={() => setLimit(limit + PAGE)}>Show more</button>
           )}
@@ -204,16 +223,18 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
       </section>
 
       <footer class="actions">
-        <button class="secondary" onClick={onLeave}>Leave</button>
+        <button class="secondary" onClick={() => setLeaving(true)}>Leave</button>
         {host?.id === view.you ? (
           <>
             <button class="secondary" onClick={onSettings}>Settings</button>
             <button class="primary" onClick={onAgain}>Play again</button>
           </>
         ) : (
-          <p class="note waiting">Waiting for {host?.name ?? 'the host'} to start the next round</p>
+          <button class="primary wait" disabled>Waiting for {host?.name ?? 'the host'}…</button>
         )}
       </footer>
+
+      {leaving && <LeaveConfirm onStay={() => setLeaving(false)} onLeave={onLeave} />}
 
       {prompt}
     </main>

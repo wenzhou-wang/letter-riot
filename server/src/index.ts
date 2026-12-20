@@ -82,7 +82,9 @@ export class Room extends DurableObject<Env> {
     // Heartbeats are answered without waking the room.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     void ctx.blockConcurrencyWhile(async () => {
-      this.room = (await ctx.storage.get<party.RoomState>('room')) ?? this.room;
+      const stored = await ctx.storage.get<party.RoomState>('room');
+      // Rooms saved before options lived in the room get the defaults.
+      if (stored) this.room = { ...party.emptyRoom(), ...stored };
     });
   }
 
@@ -124,6 +126,8 @@ export class Room extends DurableObject<Env> {
       return;
     } else if (message?.type === 'start') {
       if (party.start(this.room, id, message.round, now)) await this.commit(now, true);
+    } else if (message?.type === 'settings') {
+      if (party.setSettings(this.room, id, message.settings)) await this.commit(now, true);
     } else if (message?.type === 'words') {
       if (party.addWords(this.room, id, message, now)) await this.commit(now, false);
     } else if (message?.type === 'leave') {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { RoomView } from '../../core/party';
+import type { RoomSettings, RoomView } from '../../core/party';
 import { makeBoard } from '../../core/rules';
+import type { Board } from '../../core/types';
 import { solve } from '../../core/solver';
 import { BoardView } from '../BoardView';
 import { Game } from '../Game';
@@ -14,6 +15,23 @@ import { Lobby } from './Lobby';
 import { PartyResults } from './PartyResults';
 
 const SCENES = ['blue', 'pink', 'sunset'] as const;
+
+/** Between your clock ending and the results: usually a second or two, so no way out unless it drags on. */
+function Collecting({ board, scene, onLeave }: { board: Board; scene: string; onLeave: () => void }) {
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setStuck(true), 10000);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <main class={`screen results waiting-room scene-${scene}`}>
+      <span class="bubble">Time's up!</span>
+      <BoardView board={board} path={[]} />
+      <p class="note">Collecting everyone's words…</p>
+      {stuck && <button class="secondary" onClick={onLeave}>Leave</button>}
+    </main>
+  );
+}
 
 interface Props {
   saved: Saved;
@@ -39,7 +57,8 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
   const [status, setStatus] = useState<LinkStatus>('open');
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(0);
-  const [settings, setSettings] = useState(false);
+  /** The host is changing options between rounds. */
+  const [editing, setEditing] = useState(false);
 
   const link = useRef<Link | null>(null);
   /** This round's words, kept here so they survive a dropped connection. */
@@ -50,7 +69,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
     let create = session.create;
     link.current = connect(
       `${SERVER_URL}/room/${session.code}`,
-      () => ({ type: 'join', key: playerKey(), name: session.name, create }),
+      () => ({ type: 'join', key: playerKey(), name: session.name, create, settings: { size: saved.size, seconds: saved.seconds, minLength: saved.minLength } }),
       {
         status: setStatus,
         message: (message) => {
@@ -65,7 +84,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
           if (round) {
             if (mine.current.round !== round.number) {
               mine.current = { round: round.number, words: new Set(round.yourWords), done: false };
-              setSettings(false);
+              setEditing(false);
             }
             const onServer = new Set(round.yourWords);
             round.yourWords.forEach((w) => mine.current.words.add(w));
@@ -88,6 +107,8 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
 
   const view = snapshot?.view;
   const round = view?.round;
+  // The room's options, not this phone's: whoever hosts next keeps them.
+  const options: RoomSettings = view?.settings ?? { size: saved.size, seconds: saved.seconds, minLength: saved.minLength };
   const solutions = useMemo(
     () => (round && words ? solve(round.board, words.dict, round.minLength) : []),
     [round?.number, session, words],
@@ -108,10 +129,16 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
     onExit();
   };
 
+  const changeOptions = (patch: Partial<RoomSettings>) => {
+    link.current?.send({ type: 'settings', settings: patch });
+    // Also what this phone offers the next time it opens a room.
+    onChange(patch);
+  };
+
   const start = () => {
     if (!words) return;
     unlockAudio();
-    const { size, seconds, minLength } = saved;
+    const { size, seconds, minLength } = options;
     const config = { mode: 'classic' as const, size, seconds, minLength, seed: `${Date.now()}-${Math.random()}` };
     const { board } = makeBoard(config, words.dict, words.common);
     link.current?.send({ type: 'start', round: { board, seconds, minLength } });
@@ -164,8 +191,8 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
 
     const scene = SCENES[Math.max(0, (round?.number ?? 1) - 1) % SCENES.length];
 
-    if (view.phase === 'lobby' || !round || (view.phase === 'results' && settings)) {
-      return <Lobby code={session.code} view={view} saved={saved} ready={!!words} onChange={onChange} onStart={start} onLeave={leave} />;
+    if (view.phase === 'lobby' || !round || (view.phase === 'results' && editing)) {
+      return <Lobby code={session.code} view={view} settings={options} ready={!!words} onSettings={changeOptions} onStart={start} onLeave={leave} />;
     }
     const config = { mode: 'classic' as const, size: round.board.size, seconds: round.seconds, minLength: round.minLength, seed: `${session.code}-${round.number}` };
     if (view.phase === 'results' && view.results?.length) {
@@ -181,19 +208,14 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
           common={words.common}
           scene={scene}
           onAgain={start}
-          onSettings={() => setSettings(true)}
+          onSettings={() => setEditing(true)}
           onLeave={leave}
         />
       );
     }
     if (finished === round.number && mine.current.done) {
       return (
-        <main class={`screen results waiting-room scene-${scene}`}>
-          <span class="bubble">Time's up!</span>
-          <BoardView board={round.board} path={[]} />
-          <p class="note">Collecting everyone's words…</p>
-          <button class="secondary" onClick={leave}>Leave</button>
-        </main>
+        <Collecting board={round.board} scene={scene} onLeave={leave} />
       );
     }
     return (

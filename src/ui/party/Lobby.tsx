@@ -1,23 +1,26 @@
 import { useState } from 'preact/hooks';
-import type { RoomView } from '../../core/party';
+import type { RoomSettings, RoomView } from '../../core/party';
 import type { GridSize } from '../../core/types';
 import { Choice } from '../Home';
-import { TIMERS, type Saved } from '../storage';
+import { TIMERS } from '../storage';
 import { Avatar } from './Avatar';
 import { inviteLink } from './config';
+import { LeaveConfirm } from './LeaveConfirm';
 
 interface Props {
   code: string;
   view: RoomView;
-  saved: Saved;
+  settings: RoomSettings;
   ready: boolean;
-  onChange: (patch: Partial<Saved>) => void;
+  /** Only the host's change is accepted. */
+  onSettings: (patch: Partial<RoomSettings>) => void;
   onStart: () => void;
   onLeave: () => void;
 }
 
-export function Lobby({ code, view, saved, ready, onChange, onStart, onLeave }: Props) {
+export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeave }: Props) {
   const [shared, setShared] = useState('');
+  const [leaving, setLeaving] = useState(false);
   const host = view.players.find((p) => p.host);
   const isHost = host?.id === view.you;
 
@@ -38,7 +41,7 @@ export function Lobby({ code, view, saved, ready, onChange, onStart, onLeave }: 
 
   return (
     <main class="screen home lobby">
-      <button class="round-button back" onClick={onLeave} aria-label="Leave room">✕</button>
+      <button class="round-button back" onClick={() => setLeaving(true)} aria-label="Leave room">✕</button>
       <p class="note room-label">Room code</p>
       <div class="room-code" aria-label={`Room code ${code}`}>
         {[...code].map((letter, i) => <span class="logo-tile" key={i}>{letter}</span>)}
@@ -59,16 +62,24 @@ export function Lobby({ code, view, saved, ready, onChange, onStart, onLeave }: 
       {isHost ? (
         <>
           <section class="panel">
-            <Choice<GridSize> label="Board" value={saved.size} options={[[4, '4×4'], [5, '5×5'], [6, '6×6']]} onPick={(size) => onChange({ size })} />
-            <Choice label="Time" value={saved.seconds} options={TIMERS.map((t) => [t, `${t}s`])} onPick={(seconds) => onChange({ seconds })} />
-            <Choice<3 | 4> label="Shortest word" value={saved.minLength} options={[[3, '3 letters'], [4, '4 letters']]} onPick={(minLength) => onChange({ minLength })} />
+            <Choice<GridSize> label="Board" value={settings.size} options={[[4, '4×4'], [5, '5×5'], [6, '6×6']]} onPick={(size) => onSettings({ size })} />
+            <Choice label="Time" value={settings.seconds} options={TIMERS.map((t) => [t, `${t}s`])} onPick={(seconds) => onSettings({ seconds })} />
+            <Choice<3 | 4> label="Shortest word" value={settings.minLength} options={[[3, '3 letters'], [4, '4 letters']]} onPick={(minLength) => onSettings({ minLength })} />
           </section>
           <p class="note how">Words nobody else finds score double.</p>
           <button class="primary" disabled={!ready} onClick={onStart}>Start game</button>
         </>
       ) : (
-        <p class="note how">Waiting for {host?.name ?? 'the host'} to start. Words nobody else finds score double.</p>
+        <>
+          <section class="panel">
+            <p class="note">{settings.size}×{settings.size} board · {settings.seconds}s · words of {settings.minLength}+ letters</p>
+          </section>
+          <p class="note how">Words nobody else finds score double.</p>
+          {/* Where the host's Start button is, so it is clear who starts. */}
+          <button class="primary wait" disabled>Waiting for {host?.name ?? 'the host'}…</button>
+        </>
       )}
+      {leaving && <LeaveConfirm onStay={() => setLeaving(false)} onLeave={onLeave} />}
     </main>
   );
 }

@@ -211,6 +211,14 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .list .chip { background: var(--white); animation: none; }
 .list .chip.on { background: var(--selected); }
 .link { width: 100%; padding: 8px; font-size: 13px; text-decoration: underline; }
+/* A heading per word length: how much of that length was found. */
+.list .group { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; }
+.list .group:first-child { margin-top: 0; }
+.group .len { min-width: 64px; font-weight: 800; text-align: left; }
+.group .gauge { flex: 1; height: 8px; border-radius: 999px; background: rgb(52 6 79 / 0.12); overflow: hidden; }
+.group .gauge i { display: block; height: 100%; border-radius: inherit; background: var(--tile); }
+.group b { min-width: 34px; text-align: right; font-size: 13px; }
+.group small { min-width: 40px; text-align: right; font-size: 11px; opacity: 0.7; }
 .actions { display: flex; gap: 10px; width: 100%; align-items: center; }
 .actions .primary { flex: 1; padding: 12px; }
 
@@ -266,6 +274,9 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .list .chip.unique { background: var(--gold); }
 .list .chip.unique.on { background: var(--selected); }
 .waiting { flex: 1; }
+.primary.wait { font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
+/* These screens can scroll, so a dialog stays on the glass rather than at the top of the page. */
+.lobby .overlay, .results .overlay { position: fixed; }
 /* Up to a dozen players still fit on a small phone. */
 .scores.many { gap: 3px; }
 .scores.many .avatar { width: 22px; height: 22px; font-size: 11px; }

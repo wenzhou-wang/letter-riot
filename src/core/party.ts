@@ -2,7 +2,7 @@
 // No DOM and no server APIs, so both sides share it and tests can drive it directly.
 import { findPath } from './board';
 import { wordPoints } from './rules';
-import type { Board } from './types';
+import type { Board, GridSize } from './types';
 
 export const MAX_PLAYERS = 12;
 const MAX_WORDS = 600;
@@ -15,6 +15,15 @@ export interface RoundSetup {
   seconds: number;
   minLength: 3 | 4;
 }
+
+/** The host's choices for the next round. They live in the room, so whoever hosts next keeps them. */
+export interface RoomSettings {
+  size: GridSize;
+  seconds: number;
+  minLength: 3 | 4;
+}
+
+export const DEFAULT_SETTINGS: RoomSettings = { size: 4, seconds: 90, minLength: 3 };
 
 export interface PlayerInfo {
   id: number;
@@ -46,7 +55,8 @@ export interface LiveRound extends RoundSetup {
 }
 
 export type ClientMessage =
-  | { type: 'join'; key: string; name: string; create: boolean }
+  | { type: 'join'; key: string; name: string; create: boolean; settings?: RoomSettings }
+  | { type: 'settings'; settings: Partial<RoomSettings> }
   | { type: 'start'; round: RoundSetup }
   | { type: 'words'; round: number; words: string[]; done?: boolean }
   | { type: 'leave' };
@@ -55,6 +65,7 @@ export interface RoomView {
   type: 'state';
   you: number;
   players: PlayerInfo[];
+  settings: RoomSettings;
   phase: 'lobby' | 'playing' | 'results';
   round: LiveRound | null;
   results: Standing[] | null;
@@ -67,6 +78,7 @@ export interface RoomState {
   /** `key` is each phone's secret for rejoining; it is never sent to anyone. */
   players: { id: number; key: string; name: string; online: boolean }[];
   rounds: number;
+  settings: RoomSettings;
   round: null | {
     number: number;
     setup: RoundSetup;
@@ -78,14 +90,14 @@ export interface RoomState {
   results: Standing[] | null;
 }
 
-export const emptyRoom = (): RoomState => ({ nextId: 1, players: [], rounds: 0, round: null, results: null });
+export const emptyRoom = (): RoomState => ({ nextId: 1, players: [], rounds: 0, settings: { ...DEFAULT_SETTINGS }, round: null, results: null });
 
 export const cleanName = (name: unknown): string =>
   (typeof name === 'string' ? name : '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Player';
 
 export function join(
   room: RoomState,
-  message: { key: unknown; name: unknown; create: unknown },
+  message: { key: unknown; name: unknown; create: unknown; settings?: unknown },
 ): { id: number } | { error: string } {
   const { key } = message;
   if (typeof key !== 'string' || key.length < 8 || key.length > 64) return { error: 'Something went wrong. Reload the page.' };
@@ -99,6 +111,8 @@ export function join(
   if (message.create) {
     if (room.players.some((p) => p.online)) return { error: 'That room code is taken. Try again.' };
     Object.assign(room, emptyRoom());
+    // A new room starts with what its creator had picked.
+    Object.assign(room.settings, validSettings(message.settings));
   } else if (room.players.length === 0) {
     return { error: 'No room with that code.' };
   }
@@ -128,6 +142,17 @@ export const hostId = (room: RoomState): number | undefined => room.players.find
 
 const playing = (room: RoomState): boolean => room.round !== null && room.results === null;
 
+/** Keeps the valid parts, so a bad message can't break a room. */
+function validSettings(input: unknown): Partial<RoomSettings> {
+  const s = (typeof input === 'object' && input) || {};
+  const { size, seconds, minLength } = s as Record<string, unknown>;
+  const out: Partial<RoomSettings> = {};
+  if (size === 4 || size === 5 || size === 6) out.size = size;
+  if (Number.isInteger(seconds) && (seconds as number) >= 10 && (seconds as number) <= 600) out.seconds = seconds as number;
+  if (minLength === 3 || minLength === 4) out.minLength = minLength;
+  return out;
+}
+
 function validSetup(setup: RoundSetup | undefined): setup is RoundSetup {
   const size = setup?.board?.size;
   return (
@@ -146,6 +171,7 @@ export function start(room: RoomState, id: number, setup: RoundSetup | undefined
   if (id !== hostId(room) || playing(room) || !validSetup(setup)) return false;
   const startsAt = now + COUNTDOWN_MS;
   room.results = null;
+  room.settings = { size: setup.board.size, seconds: setup.seconds, minLength: setup.minLength };
   room.round = {
     number: ++room.rounds,
     setup: { board: { size: setup.board.size, cells: [...setup.board.cells] }, seconds: setup.seconds, minLength: setup.minLength },
@@ -154,6 +180,12 @@ export function start(room: RoomState, id: number, setup: RoundSetup | undefined
     words: {},
     done: [],
   };
+  return true;
+}
+
+export function setSettings(room: RoomState, id: number, patch: unknown): boolean {
+  if (id !== hostId(room) || playing(room)) return false;
+  Object.assign(room.settings, validSettings(patch));
   return true;
 }
 
@@ -217,6 +249,7 @@ export function view(room: RoomState, id: number, now: number): RoomView {
     type: 'state',
     you: id,
     players: room.players.map((p) => ({ id: p.id, name: p.name, online: p.online, host: p.id === host })),
+    settings: room.settings,
     phase: !round ? 'lobby' : results ? 'results' : 'playing',
     round: round && {
       ...round.setup,

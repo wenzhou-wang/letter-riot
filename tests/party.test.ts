@@ -93,3 +93,43 @@ describe('a round', () => {
     expect(party.standings([{ id: 1, name: 'a', words: ['cats'] }])[0].score).toBe(2);
   });
 });
+
+describe('round options', () => {
+  it('belong to the room, so a new host keeps them', () => {
+    const room = party.emptyRoom();
+    const { id: ann } = party.join(room, { key: 'key-ann-0000', name: 'Ann', create: true, settings: { size: 5, seconds: 60, minLength: 4 } }) as { id: number };
+    const { id: bo } = party.join(room, { key: 'key-bo-00000', name: 'Bo', create: false, settings: { size: 6, seconds: 120, minLength: 3 } }) as { id: number };
+    expect(party.view(room, bo, 0).settings).toEqual({ size: 5, seconds: 60, minLength: 4 });
+    party.disconnect(room, ann);
+    expect(party.hostId(room)).toBe(bo);
+    expect(party.view(room, bo, 0).settings).toEqual({ size: 5, seconds: 60, minLength: 4 });
+  });
+
+  it('start with the defaults when nothing valid is sent', () => {
+    const room = party.emptyRoom();
+    party.join(room, { key: 'key-ann-0000', name: 'Ann', create: true, settings: { size: 9, seconds: 'x', minLength: 5 } });
+    expect(room.settings).toEqual(party.DEFAULT_SETTINGS);
+  });
+
+  it('can only be changed by the host, between rounds, one valid part at a time', () => {
+    const { room, ids: [ann, bo] } = roomOf('ann', 'bo');
+    expect(party.setSettings(room, bo, { minLength: 4 })).toBe(false);
+    expect(party.setSettings(room, ann, { minLength: 4, size: 5, seconds: 5, extra: 1 })).toBe(true);
+    expect(room.settings).toEqual({ ...party.DEFAULT_SETTINGS, minLength: 4, size: 5 });
+    party.start(room, ann, setup, 0);
+    expect(party.setSettings(room, ann, { size: 6 })).toBe(false);
+  });
+
+  it('follow the round that was started', () => {
+    const { room, ids: [ann] } = roomOf('ann');
+    party.start(room, ann, { ...setup, seconds: 120, minLength: 4 }, 0);
+    expect(room.settings).toEqual({ size: 4, seconds: 120, minLength: 4 });
+  });
+
+  it('are not changed by someone rejoining', () => {
+    const { room, ids: [ann] } = roomOf('ann', 'bo');
+    party.setSettings(room, ann, { minLength: 4 });
+    party.join(room, { key: 'key-bo-0000', name: 'Bo', create: false, settings: { minLength: 3 } });
+    expect(room.settings.minLength).toBe(4);
+  });
+});
