@@ -8,6 +8,7 @@ import { Game } from '../Game';
 import { unlockAudio } from '../sound';
 import type { LeaderboardLink } from '../leaderboard/useScorePost';
 import type { Saved } from '../storage';
+import { useWakeLock } from '../wakeLock';
 import type { WordData } from '../words';
 import { codeFromHash, newCode, playerKey, SERVER_URL } from './config';
 import { connect, type Link, type LinkStatus } from './connection';
@@ -107,6 +108,9 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
       setSnapshot(null);
     };
   }, [session]);
+
+  // Friends are waiting on this phone, so it must not lock while it is in a room.
+  useWakeLock(!!session && status !== 'replaced');
 
   const view = snapshot?.view;
   const round = view?.round;

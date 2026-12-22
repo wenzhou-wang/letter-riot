@@ -7,6 +7,7 @@ import type { Board, FoundWord, RoundConfig, RoundResult } from '../core/types';
 import { BoardView, type Flash } from './BoardView';
 import { sfx } from './sound';
 import { TimerPill } from './TimerPill';
+import { useWakeLock } from './wakeLock';
 
 export interface Round {
   config: RoundConfig;
@@ -63,6 +64,8 @@ export function Game({ round, dict, scene, live, hints, onFinish, onQuit }: Prop
   const left = useRef(config.seconds * 1000);
   const endsAt = useRef(0);
   const score = found.reduce((sum, w) => sum + w.points, 0);
+  // A long think must not dim the screen, but a paused game may.
+  useWakeLock(phase === 'countdown' || phase === 'playing');
 
   useEffect(() => {
     if (phase !== 'countdown') return;
