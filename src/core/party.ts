@@ -30,6 +30,8 @@ export interface PlayerInfo {
   name: string;
   online: boolean;
   host: boolean;
+  /** Rounds won since joining this room. A tie counts for each winner. */
+  wins: number;
 }
 
 export interface ScoredWord {
@@ -76,7 +78,7 @@ export type ServerMessage = RoomView | { type: 'error'; message: string };
 export interface RoomState {
   nextId: number;
   /** `key` is each phone's secret for rejoining; it is never sent to anyone. */
-  players: { id: number; key: string; name: string; online: boolean }[];
+  players: { id: number; key: string; name: string; online: boolean; wins?: number }[];
   rounds: number;
   settings: RoomSettings;
   round: null | {
@@ -237,6 +239,14 @@ export function finishIfReady(room: RoomState, now: number): boolean {
 
   const took = room.players.filter((p) => p.online || round.words[p.id]?.length);
   room.results = standings(took.map((p) => ({ id: p.id, name: p.name, words: round.words[p.id] ?? [] })));
+  // Playing alone is not a win.
+  const best = room.results[0]?.score ?? 0;
+  if (took.length > 1 && best > 0) {
+    for (const winner of room.results.filter((r) => r.score === best)) {
+      const player = room.players.find((p) => p.id === winner.id)!;
+      player.wins = (player.wins ?? 0) + 1;
+    }
+  }
   return true;
 }
 
@@ -248,7 +258,7 @@ export function view(room: RoomState, id: number, now: number): RoomView {
   return {
     type: 'state',
     you: id,
-    players: room.players.map((p) => ({ id: p.id, name: p.name, online: p.online, host: p.id === host })),
+    players: room.players.map((p) => ({ id: p.id, name: p.name, online: p.online, host: p.id === host, wins: p.wins ?? 0 })),
     settings: room.settings,
     phase: !round ? 'lobby' : results ? 'results' : 'playing',
     round: round && {

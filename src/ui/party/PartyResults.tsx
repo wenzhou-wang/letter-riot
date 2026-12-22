@@ -11,6 +11,7 @@ import { useScorePost, type LeaderboardLink } from '../leaderboard/useScorePost'
 import { sfx } from '../sound';
 import { Avatar, playerColor } from './Avatar';
 import { LeaveConfirm } from './LeaveConfirm';
+import { Wins } from './Wins';
 
 interface Props {
   view: RoomView;
@@ -137,6 +138,9 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
   const player = results.find((p) => p.id === selected) ?? results[0];
   const theirs = useMemo(() => lengthStats(solutions, new Set(player.words.map((w) => w.word))), [solutions, player]);
   const host = view.players.find((p) => p.host);
+  const wins = new Map(view.players.map((p) => [p.id, p.wins ?? 0]));
+  // Once anyone has a win, every row shows its tally, so the running score reads at a glance.
+  const series = view.players.some((p) => p.wins > 0);
   const title =
     best === 0 ? "Time's up!" : winners.length > 1 ? "It's a tie!" : won ? 'You win!' : `${winners[0].name} wins!`;
   const show = (next: 'player' | 'missed') => {
@@ -177,7 +181,10 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
             <Avatar id={p.id} name={p.name} />
             <span>
               {p.name}{p.id === view.you && ' (you)'}
-              <small>{p.words.length} {p.words.length === 1 ? 'word' : 'words'} · {p.words.filter((w) => w.unique).length} unique</small>
+              <small>
+                {p.words.length} {p.words.length === 1 ? 'word' : 'words'} · {p.words.filter((w) => w.unique).length} unique
+                {series && wins.has(p.id) && <> · <Wins count={wins.get(p.id)!} /></>}
+              </small>
             </span>
             <strong>{p.score}</strong>
           </button>

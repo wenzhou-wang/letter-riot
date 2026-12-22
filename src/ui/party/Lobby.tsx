@@ -6,6 +6,7 @@ import { TIMERS } from '../storage';
 import { Avatar } from './Avatar';
 import { inviteLink } from './config';
 import { LeaveConfirm } from './LeaveConfirm';
+import { Wins } from './Wins';
 
 interface Props {
   code: string;
@@ -54,7 +55,9 @@ export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeav
           <div class={`player ${p.online ? '' : 'away'}`} key={p.id}>
             <Avatar id={p.id} name={p.name} />
             <span>{p.name}{p.id === view.you && ' (you)'}</span>
-            <small>{p.host ? 'Host' : p.online ? '' : 'Away'}</small>
+            <small>
+              {p.wins > 0 && <Wins count={p.wins} />} {p.host ? 'Host' : p.online ? '' : 'Away'}
+            </small>
           </div>
         ))}
       </section>

@@ -133,3 +133,32 @@ describe('round options', () => {
     expect(room.settings.minLength).toBe(4);
   });
 });
+
+describe('running score', () => {
+  const play = (room: party.RoomState, host: number, words: Record<number, string[]>) => {
+    party.start(room, host, setup, 0);
+    for (const [id, list] of Object.entries(words)) party.addWords(room, +id, { round: room.round!.number, words: list, done: true }, 5000);
+    party.finishIfReady(room, room.round!.endsAt + party.GRACE_MS);
+  };
+  const wins = (room: party.RoomState) => party.view(room, 1, 0).players.map((p) => p.wins);
+
+  it('counts rounds won, and every winner of a tie', () => {
+    const { room, ids: [ann, bo] } = roomOf('ann', 'bo');
+    play(room, ann, { [ann]: ['cat'], [bo]: [] });
+    expect(wins(room)).toEqual([1, 0]);
+    play(room, ann, { [ann]: ['cat'], [bo]: ['cat'] });
+    expect(wins(room)).toEqual([2, 1]);
+    // Scoring the same round again changes nothing.
+    party.finishIfReady(room, room.round!.endsAt + party.GRACE_MS);
+    expect(wins(room)).toEqual([2, 1]);
+  });
+
+  it('gives nothing for an empty round or for playing alone', () => {
+    const both = roomOf('ann', 'bo');
+    play(both.room, both.ids[0], {});
+    expect(wins(both.room)).toEqual([0, 0]);
+    const solo = roomOf('ann');
+    play(solo.room, solo.ids[0], { [solo.ids[0]]: ['cat'] });
+    expect(wins(solo.room)).toEqual([0]);
+  });
+});
