@@ -194,6 +194,8 @@ export function Game({ round, dict, scene, live, hints, onFinish, onQuit }: Prop
   const seconds = Math.ceil(remaining / 1000);
   const full = config.mode === 'survival' ? SURVIVAL_CAP_SECONDS : config.seconds;
   const playing = phase === 'playing';
+  // A long drag on a big board gets smaller letters, so it still fits above the board.
+  const bubble = (text: string) => <span class={`bubble ${text.length > 16 ? 'long' : ''}`}>{text}</span>;
 
   return (
     <main class={`screen game scene-${scene} ${phase === 'over' ? 'time-up' : ''}`}>
@@ -211,12 +213,12 @@ export function Game({ round, dict, scene, live, hints, onFinish, onQuit }: Prop
         {phase === 'over' ? (
           <span class="bubble">Time's up!</span>
         ) : path.length > 0 ? (
-          <span class="bubble">{pathToWord(board, path)}</span>
+          bubble(pathToWord(board, path))
         ) : (
           notice && (
             <div class={`feedback ${notice.verdict}`} key={notice.id}>
               <span class="label">{LABELS[notice.verdict]}</span>
-              <span class="bubble">{notice.text}</span>
+              {bubble(notice.text)}
             </div>
           )
         )}

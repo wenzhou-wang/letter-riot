@@ -52,7 +52,8 @@ interface Snapshot {
 export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
   const [invite] = useState(codeFromHash);
   const [name, setName] = useState(saved.name);
-  const [typed, setTyped] = useState('');
+  /** Null until the code box is touched, so that an invite's code can be erased. */
+  const [typed, setTyped] = useState<string | null>(null);
   // An invite link joins by itself when this phone already knows the player's name.
   const [session, setSession] = useState<{ code: string; create: boolean; name: string } | null>(() =>
     invite && saved.name.trim() ? { code: invite, create: false, name: saved.name.trim() } : null,
@@ -70,6 +71,10 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
 
   useEffect(() => {
     if (!session) return;
+    // Round numbers start over in every room, so nothing from an earlier one may carry across.
+    mine.current = { round: 0, words: new Set(), done: false };
+    setFinished(0);
+    setEditing(false);
     let create = session.create;
     link.current = connect(
       `${SERVER_URL}/room/${session.code}`,
@@ -172,7 +177,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
       );
     }
     if (!session || !snapshot || !view || !words) {
-      const code = typed || invite;
+      const code = typed ?? invite;
       const ready = !!words && !!name.trim();
       return (
         <main class="screen home entry">

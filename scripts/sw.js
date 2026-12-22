@@ -29,7 +29,8 @@ async function page(request) {
   const saved = await caches.match('./', { cacheName: CACHE });
   if (!saved) return fetch(request);
   try {
-    const fresh = await fetch(request, { signal: AbortSignal.timeout(PATIENCE_MS) });
+    // 'no-cache' asks the server even while the browser's own copy still counts as fresh.
+    const fresh = await fetch(request, { cache: 'no-cache', signal: AbortSignal.timeout(PATIENCE_MS) });
     return fresh.ok ? fresh : saved;
   } catch {
     return saved;

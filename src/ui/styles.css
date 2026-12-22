@@ -116,9 +116,11 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .timer.done .ring .body { fill: var(--timer-up); }
 .score { display: flex; flex-direction: column; align-items: center; min-width: 56px; font-size: 24px; font-weight: 800; line-height: 1; animation: pop 0.3s; }
 .score small { font-size: 10px; text-transform: uppercase; }
-.word-line { height: 66px; flex-shrink: 0; display: grid; place-items: center; }
+.word-line { width: 100%; height: 66px; flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
 .bubble { background: var(--tile); color: var(--white); border-radius: 999px; padding: 7px 22px; font-size: 20px; font-weight: 700; text-transform: uppercase; white-space: nowrap; animation: pop 0.2s; }
-.feedback { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.word-line .bubble, .tally-word .bubble { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
+.word-line .bubble.long { font-size: 13px; }
+.feedback { max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .feedback .label { border-radius: 999px; padding: 3px 14px; font-size: 13px; font-weight: 800; background: var(--added); }
 .feedback.duplicate .label { background: var(--gold); }
 .feedback.short .label, .feedback.invalid .label { background: var(--timer-up); color: var(--white); }
@@ -170,12 +172,13 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .chip.on { background: var(--selected); }
 
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; z-index: 5; }
-.overlay { background: var(--scene); }
+/* The lobby has no round scene, and a dialog without a background is unreadable. */
+.overlay { background: var(--scene, var(--bg-home)); }
 .countdown { width: min(90vw, 340px); overflow: visible; animation: zoom 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .countdown text { font-size: 150px; font-weight: 900; text-anchor: middle; stroke-width: 11px; stroke-linejoin: round; paint-order: stroke; }
 .countdown .depth { fill: var(--ink); stroke: var(--ink); }
 .countdown .face { fill: var(--mint); stroke: var(--white); }
-.paused h2 { font-size: 40px; }
+.paused h2 { font-size: 40px; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .paused .primary { max-width: 300px; }
 
 /* Time's up */
@@ -191,7 +194,7 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .meter .track i { background: var(--gold); transition: height 0.2s; }
 .meter dl { display: flex; flex-direction: column; justify-content: space-between; }
 .meter dd { font-size: 20px; font-weight: 800; }
-.tally-word { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.tally-word { max-width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .tally-word .bubble { color: var(--mint); font-size: 26px; font-weight: 800; }
 .tally-word b { font-size: 28px; font-weight: 900; color: var(--white); text-shadow: 0 3px 0 var(--ink); animation: pop 0.25s; }
 .podium { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--podium); color: var(--white); border-radius: 22px 22px 12px 12px; padding: 12px 20px; min-width: 130px; font-size: 13px; box-shadow: 0 5px 0 var(--tile-edge); }
@@ -199,9 +202,9 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .tally .podium { margin-bottom: auto; }
 
 /* Results: summary */
-.banner { text-align: center; background: var(--tile); color: var(--white); border-radius: 14px; padding: 8px 34px; box-shadow: 0 6px 0 var(--tile-edge); rotate: -2deg; animation: zoom 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.banner { max-width: 100%; text-align: center; background: var(--tile); color: var(--white); border-radius: 14px; padding: 8px 34px; box-shadow: 0 6px 0 var(--tile-edge); rotate: -2deg; animation: zoom 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .banner .stars { color: var(--gold); letter-spacing: 8px; font-size: 18px; }
-.banner h2 { color: var(--pink); font-size: 26px; font-weight: 900; }
+.banner h2 { color: var(--pink); font-size: 26px; font-weight: 900; overflow-wrap: anywhere; }
 .summary { display: flex; align-items: center; justify-content: center; gap: 22px; }
 .summary .board { --board: min(42vw, 180px, 22dvh); }
 .longest { width: 100%; background: var(--white); border-radius: 14px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-transform: uppercase; font-weight: 800; }
@@ -268,7 +271,7 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .score-row.hit .bar { box-shadow: 0 0 0 3px var(--white); }
 .ranking { width: 100%; display: flex; flex-direction: column; gap: 6px; max-height: 26dvh; overflow-y: auto; flex-shrink: 0; }
 .rank { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 14px; padding: 6px 12px; text-align: left; flex-shrink: 0; }
-.rank > span:nth-of-type(2) { flex: 1; }
+.rank > span:nth-of-type(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rank small { display: block; font-size: 11px; opacity: 0.7; }
 .rank strong { font-size: 24px; font-weight: 900; }
 .rank.on { background: var(--selected); }
@@ -289,6 +292,11 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .party-tally .tally-stage .board { --board: min(56vw, 240px, 27dvh); }
 .actions .secondary + .secondary ~ .primary { font-size: 19px; white-space: nowrap; }
 .actions .secondary + .secondary, .actions .secondary:first-child:nth-last-child(3) { padding-inline: 15px; }
+@media (max-width: 350px) {
+  .actions { gap: 6px; }
+  .actions .secondary + .secondary, .actions .secondary:first-child:nth-last-child(3) { padding-inline: 10px; }
+  .actions .secondary + .secondary ~ .primary { font-size: 16px; padding-inline: 4px; }
+}
 .waiting-room { justify-content: center; }
 .waiting-room .board { --board: min(70vw, 300px, 40dvh); }
 .reconnecting { position: fixed; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; z-index: 20; background: var(--timer-up); color: var(--white); border-radius: 999px; padding: 5px 16px; font-size: 13px; font-weight: 800; white-space: nowrap; }
