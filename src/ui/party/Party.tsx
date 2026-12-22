@@ -52,7 +52,10 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
   const [invite] = useState(codeFromHash);
   const [name, setName] = useState(saved.name);
   const [typed, setTyped] = useState('');
-  const [session, setSession] = useState<{ code: string; create: boolean; name: string } | null>(null);
+  // An invite link joins by itself when this phone already knows the player's name.
+  const [session, setSession] = useState<{ code: string; create: boolean; name: string } | null>(() =>
+    invite && saved.name.trim() ? { code: invite, create: false, name: saved.name.trim() } : null,
+  );
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [status, setStatus] = useState<LinkStatus>('open');
   const [error, setError] = useState('');
@@ -153,9 +156,20 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
         </main>
       );
     }
+    if (session && (!snapshot || !view || !words)) {
+      return (
+        <main class="screen home entry">
+          <button class="round-button back" onClick={leave} aria-label="Back">✕</button>
+          <h2>{session.create ? 'Opening your room' : `Joining room ${session.code}`}</h2>
+          <p class="note" role="status">
+            {status === 'lost' ? "Can't reach the server. Retrying…" : snapshot && !words ? 'Loading words…' : 'Connecting…'}
+          </p>
+        </main>
+      );
+    }
     if (!session || !snapshot || !view || !words) {
-      const ready = !!words && !!name.trim() && !session;
       const code = typed || invite;
+      const ready = !!words && !!name.trim();
       return (
         <main class="screen home entry">
           <button class="round-button back" onClick={leave} aria-label="Back">✕</button>
@@ -163,7 +177,15 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
           <section class="panel">
             <label class="choice">
               <span>Your name</span>
-              <input value={name} maxLength={14} autoComplete="nickname" enterKeyHint="done" onInput={(e) => setName(e.currentTarget.value)} />
+              <input
+                value={name}
+                maxLength={14}
+                autoComplete="nickname"
+                enterKeyHint="done"
+                autoFocus={!!invite && !name}
+                onInput={(e) => setName(e.currentTarget.value)}
+                onKeyDown={(e) => e.key === 'Enter' && ready && code.length === 4 && enter(code, false)}
+              />
             </label>
           </section>
           <section class="panel">
@@ -183,7 +205,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
           </section>
           <button class="secondary" disabled={!ready} onClick={() => enter(newCode(), true)}>Create a new room</button>
           <p class="note" role="status">
-            {session ? (status === 'lost' ? "Can't reach the server. Retrying…" : 'Connecting…') : error || (!words ? 'Loading words…' : '')}
+            {error || (!words ? 'Loading words…' : '')}
           </p>
         </main>
       );

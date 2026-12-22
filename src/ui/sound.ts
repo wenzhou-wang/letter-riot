@@ -35,9 +35,9 @@ if (typeof document !== 'undefined') {
       if (current === ctx) void current.resume().catch(() => {});
     }, 300);
   });
-  // The next touch swaps in a fresh context. Capture phase, so it is ready for that tap's own sound.
+  // The first touch starts the sound (a link opened from another app can't), and after time away the next one swaps in a fresh context. Capture phase, so it is ready for that tap's own sound.
   for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
-    document.addEventListener(type, () => { if (ctx) unlockAudio(); }, true);
+    document.addEventListener(type, unlockAudio, true);
   }
 }
 
