@@ -17,13 +17,18 @@ interface Props {
   onSettings: (patch: Partial<RoomSettings>) => void;
   onStart: () => void;
   onLeave: () => void;
+  /** Host only. */
+  onRemove: (id: number) => void;
 }
 
-export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeave }: Props) {
+export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeave, onRemove }: Props) {
   const [shared, setShared] = useState('');
   const [leaving, setLeaving] = useState(false);
+  const [removing, setRemoving] = useState<number | null>(null);
   const host = view.players.find((p) => p.host);
   const isHost = host?.id === view.you;
+  // Looked up each time, so the question goes away if they leave by themselves.
+  const target = view.players.find((p) => p.id === removing);
 
   const invite = async () => {
     const url = inviteLink(code);
@@ -58,6 +63,9 @@ export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeav
             <small>
               {p.wins > 0 && <Wins count={p.wins} />} {p.host ? 'Host' : p.online ? '' : 'Away'}
             </small>
+            {isHost && p.id !== view.you && (
+              <button class="remove" onClick={() => setRemoving(p.id)} aria-label={`Remove ${p.name}`}>✕</button>
+            )}
           </div>
         ))}
       </section>
@@ -81,6 +89,22 @@ export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeav
           {/* Where the host's Start button is, so it is clear who starts. */}
           <button class="primary wait" disabled>Waiting for {host?.name ?? 'the host'}…</button>
         </>
+      )}
+      {isHost && target && (
+        <div class="overlay paused" role="dialog" aria-label={`Remove ${target.name}?`}>
+          <h2>Remove {target.name}?</h2>
+          <p class="note">They won't be able to rejoin this room.</p>
+          <button class="primary" onClick={() => setRemoving(null)}>Cancel</button>
+          <button
+            class="secondary"
+            onClick={() => {
+              onRemove(target.id);
+              setRemoving(null);
+            }}
+          >
+            Remove
+          </button>
+        </div>
       )}
       {leaving && <LeaveConfirm onStay={() => setLeaving(false)} onLeave={onLeave} />}
     </main>

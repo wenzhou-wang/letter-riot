@@ -61,7 +61,8 @@ export type ClientMessage =
   | { type: 'settings'; settings: Partial<RoomSettings> }
   | { type: 'start'; round: RoundSetup }
   | { type: 'words'; round: number; words: string[]; done?: boolean }
-  | { type: 'leave' };
+  | { type: 'leave' }
+  | { type: 'remove'; id: number };
 
 export interface RoomView {
   type: 'state';
@@ -90,9 +91,13 @@ export interface RoomState {
     done: number[];
   };
   results: Standing[] | null;
+  /** Keys of phones the host removed. They can't come back to this room. */
+  removed?: string[];
 }
 
-export const emptyRoom = (): RoomState => ({ nextId: 1, players: [], rounds: 0, settings: { ...DEFAULT_SETTINGS }, round: null, results: null });
+export const REMOVED = 'The host removed you from this room.';
+
+export const emptyRoom = (): RoomState => ({ nextId: 1, players: [], rounds: 0, settings: { ...DEFAULT_SETTINGS }, round: null, results: null, removed: [] });
 
 export const cleanName = (name: unknown): string =>
   (typeof name === 'string' ? name : '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Player';
@@ -105,6 +110,7 @@ export function join(
   if (typeof key !== 'string' || key.length < 8 || key.length > 64) return { error: 'Something went wrong. Reload the page.' };
 
   const known = room.players.find((p) => p.key === key);
+  if (room.removed?.includes(key) && !message.create) return { error: REMOVED };
   if (known) {
     known.online = true;
     known.name = cleanName(message.name);
@@ -137,6 +143,15 @@ export function disconnect(room: RoomState, id: number): void {
 export function leave(room: RoomState, id: number): void {
   room.players = room.players.filter((p) => p.id !== id);
   if (room.round) delete room.round.words[id];
+}
+
+/** The host takes someone out of the room, for a stranger or a leftover copy of a player. */
+export function remove(room: RoomState, hostPlayer: number, target: unknown): boolean {
+  const player = room.players.find((p) => p.id === target);
+  if (!player || hostPlayer !== hostId(room) || player.id === hostPlayer) return false;
+  room.removed = [...(room.removed ?? []), player.key].slice(-50);
+  leave(room, player.id);
+  return true;
 }
 
 /** The longest-standing player who is connected, so the creator gets the role back on return. */

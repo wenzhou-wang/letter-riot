@@ -218,7 +218,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
     const scene = SCENES[Math.max(0, (round?.number ?? 1) - 1) % SCENES.length];
 
     if (view.phase === 'lobby' || !round || (view.phase === 'results' && editing)) {
-      return <Lobby code={session.code} view={view} settings={options} ready={!!words} onSettings={changeOptions} onStart={start} onLeave={leave} />;
+      return <Lobby code={session.code} view={view} settings={options} ready={!!words} onSettings={changeOptions} onStart={start} onLeave={leave} onRemove={(id) => link.current?.send({ type: 'remove', id })} />;
     }
     const config = { mode: 'classic' as const, size: round.board.size, seconds: round.seconds, minLength: round.minLength, seed: `${session.code}-${round.number}` };
     if (view.phase === 'results' && view.results?.length) {

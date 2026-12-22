@@ -162,3 +162,17 @@ describe('running score', () => {
     expect(wins(solo.room)).toEqual([0]);
   });
 });
+
+describe('removing a player', () => {
+  it('is for the host only, and keeps that phone out', () => {
+    const { room, ids: [ann, bo, cy] } = roomOf('ann', 'bo', 'cy');
+    expect(party.remove(room, bo, cy)).toBe(false);
+    expect(party.remove(room, ann, ann)).toBe(false);
+    expect(party.remove(room, ann, 99)).toBe(false);
+    expect(party.remove(room, ann, bo)).toBe(true);
+    expect(room.players.map((p) => p.id)).toEqual([ann, cy]);
+    expect(party.join(room, { key: 'key-bo-0000', name: 'bo', create: false })).toEqual({ error: party.REMOVED });
+    expect(party.join(room, { key: 'key-dee-0000', name: 'dee', create: false })).toHaveProperty('id');
+    expect(JSON.stringify(party.view(room, ann, 0))).not.toContain('key-');
+  });
+});

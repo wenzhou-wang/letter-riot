@@ -130,6 +130,15 @@ export class Room extends DurableObject<Env> {
       if (party.setSettings(this.room, id, message.settings)) await this.commit(now, true);
     } else if (message?.type === 'words') {
       if (party.addWords(this.room, id, message, now)) await this.commit(now, false);
+    } else if (message?.type === 'remove') {
+      if (!party.remove(this.room, id, message.id)) return;
+      for (const other of this.ctx.getWebSockets()) {
+        if (this.idOf(other) !== message.id) continue;
+        this.send(other, { type: 'error', message: party.REMOVED });
+        other.serializeAttachment(null);
+        other.close(4001, 'removed');
+      }
+      await this.commit(now, true);
     } else if (message?.type === 'leave') {
       party.leave(this.room, id);
       socket.serializeAttachment(null);

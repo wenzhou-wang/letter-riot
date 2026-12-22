@@ -254,6 +254,7 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 .player span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
 .player small { font-size: 11px; text-transform: uppercase; }
 .player.away { opacity: 0.5; }
+.player .remove { width: 30px; height: 30px; border-radius: 50%; background: rgb(52 6 79 / 0.1); color: var(--ink); font-weight: 900; flex-shrink: 0; }
 .avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); color: var(--ink); font-size: 14px; font-weight: 900; flex-shrink: 0; }
 .party-tally .tally-stage { margin-top: 8px; }
 .finders { min-height: 20px; font-size: 14px; font-weight: 800; text-align: center; }
