@@ -1,5 +1,6 @@
 import { rollBoard } from './board';
 import type { Dictionary } from './dictionary';
+import { NEW_DAILY, OLD_DAILY_ROLLS, OLD_DAILY_WORDS, rollDice } from './oldDaily';
 import { seededRandom } from './rng';
 import { solve } from './solver';
 import type { Board, GridSize, RoundConfig } from './types';
@@ -19,14 +20,18 @@ export function judge(word: string, dict: Dictionary, found: ReadonlySet<string>
   return dict.has(word) ? 'ok' : 'invalid';
 }
 
-const RICH_BOARD: Record<GridSize, number> = { 4: 60, 5: 140, 6: 220 };
+/** The fewest words a board may hold, so nobody is stuck with a poor one. No upper limit: lucky boards are part of the fun. */
+export const MIN_WORDS: Record<3 | 4, Record<GridSize, number>> = {
+  3: { 4: 80, 5: 175, 6: 275 },
+  4: { 4: 50, 5: 120, 6: 195 },
+};
 
 /** Every board hides at least one everyday word this long. */
 export const LONG_WORD: Record<GridSize, number> = { 4: 6, 5: 7, 6: 8 };
 const MAX_ROLLS = 500;
 
 /**
- * Rerolls until the board has a long everyday word and, ideally, plenty of words overall.
+ * Rerolls until the board has a long everyday word and enough words overall.
  * Deterministic for a given seed.
  */
 export function makeBoard(
@@ -35,18 +40,20 @@ export function makeBoard(
   common: ReadonlySet<string>,
 ): { board: Board; solutions: string[] } {
   const rand = seededRandom(config.seed);
-  const target = RICH_BOARD[config.size] * (config.minLength === 3 ? 1 : 0.6);
+  const old = config.mode === 'daily' && config.seed < NEW_DAILY;
+  const target = old ? OLD_DAILY_WORDS : MIN_WORDS[config.minLength][config.size];
+  const enoughRolls = old ? OLD_DAILY_ROLLS : MAX_ROLLS;
   const long = (word: string) => word.length >= LONG_WORD[config.size] && common.has(word);
   let best: { board: Board; solutions: string[] } | undefined;
   let fallback: typeof best;
 
   for (let roll = 1; roll <= MAX_ROLLS; roll++) {
-    const board = rollBoard(config.size, rand);
+    const board = old ? rollDice(rand) : rollBoard(config.size, rand);
     const solutions = solve(board, dict, config.minLength);
     if (!solutions.some(long)) fallback ??= { board, solutions };
     else if (!best || solutions.length > best.solutions.length) best = { board, solutions };
-    // After 25 rolls, settle for the fullest board that has a long word.
-    if (best && (best.solutions.length >= target || roll >= 25)) break;
+    // Out of rolls: settle for the fullest board that has a long word.
+    if (best && (best.solutions.length >= target || roll >= enoughRolls)) break;
   }
   return best ?? fallback!;
 }

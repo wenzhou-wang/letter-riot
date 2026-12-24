@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPath, isAdjacent, pathToWord, rollBoard } from '../src/core/board';
+import { findPath, isAdjacent, MAX_SAME, pathToWord, rollBoard } from '../src/core/board';
 import { Dictionary } from '../src/core/dictionary';
 import { seededRandom } from '../src/core/rng';
 import { judge, makeBoard, survivalBonus, wordPoints } from '../src/core/rules';
@@ -24,6 +24,16 @@ describe('board', () => {
       const a = rollBoard(size, seededRandom('x'));
       expect(a.cells).toHaveLength(size * size);
       expect(a).toEqual(rollBoard(size, seededRandom('x')));
+    }
+  });
+
+  it('never repeats a letter too often, even with a stuck random source', () => {
+    for (const size of [4, 5, 6] as GridSize[]) {
+      const rand = seededRandom('repeats');
+      for (const roll of [() => 0, () => 0.999999, ...Array<typeof rand>(300).fill(rand)]) {
+        const { cells } = rollBoard(size, roll);
+        for (const face of cells) expect(cells.filter((c) => c === face).length).toBeLessThanOrEqual(MAX_SAME[size]);
+      }
     }
   });
 
