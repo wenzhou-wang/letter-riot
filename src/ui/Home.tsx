@@ -3,7 +3,8 @@ import { SoundIcon, TrophyIcon } from './Icons';
 import { Logo } from './Logo';
 import { bestKey, configFor, TIMERS, today, type Saved } from './storage';
 
-const MODES: { id: Mode; name: string; blurb: string }[] = [
+/** The leaderboard lists its tabs in this order too. */
+export const MODES: { id: Mode; name: string; blurb: string }[] = [
   { id: 'classic', name: 'Classic', blurb: 'Beat the clock' },
   { id: 'daily', name: 'Daily', blurb: 'One board a day' },
   { id: 'survival', name: 'Survival', blurb: 'Words add time' },

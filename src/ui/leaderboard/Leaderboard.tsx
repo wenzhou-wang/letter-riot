@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { BoardView } from '../../core/scores';
 import type { GridSize, Mode } from '../../core/types';
-import { Choice } from '../Home';
+import { Choice, MODES } from '../Home';
 import { TIMERS, today, type Saved } from '../storage';
 import { loadBoard } from './api';
 
@@ -19,11 +19,7 @@ interface Props {
   onClose: () => void;
 }
 
-const MODES: { id: Mode; name: string; blurb: string }[] = [
-  { id: 'daily', name: 'Daily', blurb: 'One board a day' },
-  { id: 'classic', name: 'Classic', blurb: 'All time' },
-  { id: 'survival', name: 'Survival', blurb: 'All time' },
-];
+const BLURBS: Record<Mode, string> = { classic: 'All time', daily: 'One board a day', survival: 'All time' };
 
 type Data = { state: 'loading' } | { state: 'error' } | { state: 'ready'; view: BoardView };
 
@@ -75,7 +71,7 @@ export function Leaderboard({ start, saved, onChange, onClose }: Props) {
         {MODES.map((m) => (
           <button key={m.id} class={`mode ${m.id === mode ? 'on' : ''}`} aria-pressed={m.id === mode} onClick={() => setMode(m.id)}>
             <strong>{m.name}</strong>
-            <small>{m.blurb}</small>
+            <small>{BLURBS[m.id]}</small>
           </button>
         ))}
       </div>
