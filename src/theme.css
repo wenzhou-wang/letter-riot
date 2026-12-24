@@ -7,9 +7,9 @@
   --blue: #2457ff;
 
   /* Greys, from the lightest surface to the text on something that can't be pressed. */
-  --panel: #f4f4f6;
-  --tile: #f1f1f4;
-  --line: #e4e4ea;
+  --panel: #eff1f5;
+  --tile: #d9dde7;
+  --line: #d9dde7;
   --muted: #5c5c66;
 
   /* What a released word's tiles say. */
