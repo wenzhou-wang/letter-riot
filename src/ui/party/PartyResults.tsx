@@ -21,7 +21,6 @@ interface Props {
   leaderboard?: LeaderboardLink;
   solutions: string[];
   common: Set<string>;
-  scene: string;
   onAgain: () => void;
   onSettings: () => void;
   onLeave: () => void;
@@ -31,7 +30,7 @@ const PAGE = 120;
 const byLength = (a: string, b: string) => b.length - a.length || a.localeCompare(b);
 
 /** What the shared TV would show: every word, who found it, and the scores climbing. */
-function Tally({ results, board, scene, you, onDone }: { results: Standing[]; board: Board; scene: string; you: number; onDone: () => void }) {
+function Tally({ results, board, you, onDone }: { results: Standing[]; board: Board; you: number; onDone: () => void }) {
   const queue = useMemo(() => {
     const words = new Map<string, { id: number; name: string; points: number; unique: boolean }[]>();
     for (const { id, name, words: mine } of results) {
@@ -67,7 +66,7 @@ function Tally({ results, board, scene, you, onDone }: { results: Standing[]; bo
   const top = Math.max(1, results[0].score);
 
   return (
-    <main class={`screen results tally party-tally scene-${scene}`}>
+    <main class="screen results tally party-tally">
       <div class="tally-stage">
         <BoardView board={board} path={(word && findPath(board, word)) || []} />
         <div class="meter">
@@ -111,7 +110,7 @@ function Tally({ results, board, scene, you, onDone }: { results: Standing[]; bo
 
 type Posting = ReturnType<typeof useScorePost> & { score: number };
 
-function Standings({ view, results, board, solutions, common, scene, onAgain, onSettings, onLeave, score, badge, prompt }: Props & Posting) {
+function Standings({ view, results, board, solutions, common, onAgain, onSettings, onLeave, score, badge, prompt }: Props & Posting) {
   const mine = results.find((p) => p.id === view.you);
   const [selected, setSelected] = useState(mine?.id ?? results[0].id);
   const [tab, setTab] = useState<'player' | 'missed'>('player');
@@ -149,7 +148,7 @@ function Standings({ view, results, board, solutions, common, scene, onAgain, on
   };
 
   return (
-    <main class={`screen results party-results scene-${scene}`}>
+    <main class="screen results party-results">
       <header class="banner">
         {best > 0 && <div class="stars" aria-hidden="true">★★★</div>}
         <h2>{title}</h2>
@@ -260,7 +259,7 @@ export function PartyResults(props: Props) {
   useEffect(() => () => props.leaderboard?.onClose(), []);
 
   return counting ? (
-    <Tally results={props.results} board={props.board} scene={props.scene} you={props.view.you} onDone={() => setCounting(false)} />
+    <Tally results={props.results} board={props.board} you={props.view.you} onDone={() => setCounting(false)} />
   ) : (
     <Standings {...props} {...posting} score={own.score} />
   );

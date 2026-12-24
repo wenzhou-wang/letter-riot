@@ -1,4 +1,5 @@
 import type { GridSize, Mode } from '../core/types';
+import { SoundIcon, TrophyIcon } from './Icons';
 import { Logo } from './Logo';
 import { bestKey, configFor, TIMERS, today, type Saved } from './storage';
 
@@ -42,11 +43,11 @@ export function Home({ saved, status, onChange, onPlay, onFriends, onLeaderboard
   return (
     <main class="screen home">
       <button class="round-button sound" onClick={() => onChange({ muted: !saved.muted })} aria-label={saved.muted ? 'Turn sound on' : 'Turn sound off'}>
-        {saved.muted ? '🔇' : '🔊'}
+        <SoundIcon muted={saved.muted} />
       </button>
       {/* In the free corner, so the solo layout stays as it was. */}
       {onFriends && <button class="secondary friends" onClick={onFriends}>Play with friends</button>}
-      {onLeaderboard && <button class="round-button trophy" onClick={onLeaderboard} aria-label="Leaderboard">🏆</button>}
+      {onLeaderboard && <button class="round-button trophy" onClick={onLeaderboard} aria-label="Leaderboard"><TrophyIcon /></button>}
       <Logo />
 
       <div class="modes">

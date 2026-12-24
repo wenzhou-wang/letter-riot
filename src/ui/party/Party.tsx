@@ -15,17 +15,16 @@ import { connect, type Link, type LinkStatus } from './connection';
 import { Lobby } from './Lobby';
 import { PartyResults } from './PartyResults';
 
-const SCENES = ['blue', 'pink', 'sunset'] as const;
 
 /** Between your clock ending and the results: usually a second or two, so no way out unless it drags on. */
-function Collecting({ board, scene, onLeave }: { board: Board; scene: string; onLeave: () => void }) {
+function Collecting({ board, onLeave }: { board: Board; onLeave: () => void }) {
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setStuck(true), 10000);
     return () => clearTimeout(id);
   }, []);
   return (
-    <main class={`screen results waiting-room scene-${scene}`}>
+    <main class="screen results waiting-room">
       <span class="bubble">Time's up!</span>
       <BoardView board={board} path={[]} />
       <p class="note">Collecting everyone's words…</p>
@@ -220,7 +219,6 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
       );
     }
 
-    const scene = SCENES[Math.max(0, (round?.number ?? 1) - 1) % SCENES.length];
 
     if (view.phase === 'lobby' || !round || (view.phase === 'results' && editing)) {
       return <Lobby code={session.code} view={view} settings={options} ready={!!words} onSettings={changeOptions} onStart={start} onLeave={leave} onRemove={(id) => link.current?.send({ type: 'remove', id })} />;
@@ -237,7 +235,6 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
           leaderboard={leaderboard}
           solutions={solutions}
           common={words.common}
-          scene={scene}
           onAgain={start}
           onSettings={() => setEditing(true)}
           onLeave={leave}
@@ -246,7 +243,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
     }
     if (finished === round.number && mine.current.done) {
       return (
-        <Collecting board={round.board} scene={scene} onLeave={leave} />
+        <Collecting board={round.board} onLeave={leave} />
       );
     }
     return (
@@ -254,7 +251,6 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
         key={config.seed}
         round={{ config, board: round.board, solutions }}
         dict={words.dict}
-        scene={scene}
         live={{
           startsAt: snapshot.startsAt,
           endsAt: snapshot.endsAt,

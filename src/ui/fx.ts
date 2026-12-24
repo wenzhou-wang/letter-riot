@@ -1,4 +1,4 @@
-const COLORS = ['#36fe85', '#15feca', '#ffd84d', '#ffffff', '#25a7fc', '#ed49a3'];
+const COLORS = ['#2457ff', '#7fa6ff', '#101014', '#ffc83d', '#2fc77e', '#ff7468'];
 
 export function confetti(count = 70): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

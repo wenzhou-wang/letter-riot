@@ -4,10 +4,10 @@ import type { Verdict } from '../core/rules';
 
 /** [from, held color, letter color, ms to reach it, ms it starts fading, ms back to normal] */
 const FLASH: Record<Verdict, [string, string, string, number, number, number]> = {
-  ok: ['var(--release-flash)', 'var(--selected)', 'var(--ink)', 130, 540, 610],
-  duplicate: ['var(--picked)', 'var(--flash-duplicate)', 'var(--ink)', 60, 370, 410],
-  invalid: ['var(--picked)', 'var(--flash-bad)', 'var(--tile-text)', 60, 330, 410],
-  short: ['var(--picked)', 'var(--flash-bad)', 'var(--tile-text)', 60, 330, 410],
+  ok: ['var(--blue)', 'var(--ok)', 'var(--ink)', 130, 540, 610],
+  duplicate: ['var(--blue)', 'var(--gold)', 'var(--ink)', 60, 370, 410],
+  invalid: ['var(--blue)', 'var(--bad)', 'var(--white)', 60, 330, 410],
+  short: ['var(--blue)', 'var(--bad)', 'var(--white)', 60, 330, 410],
 };
 
 /** Bulge wide, squash below size, rebound, settle. */
@@ -34,10 +34,10 @@ export function animateRelease(tile: HTMLElement, verdict: Verdict): Animation[]
   const [from, held, ink, ramp, fade, end] = FLASH[verdict];
   const color = tile.animate(
     [
-      { offset: 0, backgroundColor: from, color: 'var(--tile-text)' },
+      { offset: 0, backgroundColor: from, color: 'var(--white)' },
       { offset: ramp / end, backgroundColor: held, color: ink },
       { offset: fade / end, backgroundColor: held, color: ink },
-      { offset: 1, backgroundColor: 'var(--tile)', color: 'var(--tile-text)' },
+      { offset: 1, backgroundColor: 'var(--tile)', color: 'var(--ink)' },
     ],
     end,
   );

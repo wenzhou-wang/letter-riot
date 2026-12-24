@@ -14,7 +14,6 @@ interface Props {
   result: RoundResult;
   common: Set<string>;
   newBest: boolean;
-  scene: string;
   onAgain: () => void;
   onHome: () => void;
 }
@@ -23,7 +22,7 @@ const PAGE = 120;
 const byLength = (a: string, b: string) => b.length - a.length || a.localeCompare(b);
 
 /** Counts the words one at a time, shortest first, like a party-night reveal. */
-function Tally({ result, scene, onDone }: { result: RoundResult; scene: string; onDone: () => void }) {
+function Tally({ result, onDone }: { result: RoundResult; onDone: () => void }) {
   const { board, found } = result;
   const [queue] = useState(() => found.map((w) => w.word).sort(byLength).reverse());
   const [counted, setCounted] = useState(0);
@@ -46,7 +45,7 @@ function Tally({ result, scene, onDone }: { result: RoundResult; scene: string; 
   const score = queue.slice(0, counted).reduce((sum, w) => sum + wordPoints(w), 0);
 
   return (
-    <main class={`screen results tally scene-${scene}`}>
+    <main class="screen results tally">
       <div class="rules">
         <p><span>3-letter words</span><b>1 point</b></p>
         <p><span>Each extra letter</span><b>+1 point</b></p>
@@ -82,7 +81,7 @@ function Tally({ result, scene, onDone }: { result: RoundResult; scene: string; 
   );
 }
 
-function Summary({ result, common, newBest, scene, leaderboard: lb, onAgain, onHome }: Props) {
+function Summary({ result, common, newBest, leaderboard: lb, onAgain, onHome }: Props) {
   const { board, solutions, found, score } = result;
   const mine = found.map((w) => w.word).sort(byLength);
   const have = new Set(mine);
@@ -109,7 +108,7 @@ function Summary({ result, common, newBest, scene, leaderboard: lb, onAgain, onH
   };
 
   return (
-    <main class={`screen results scene-${scene}`}>
+    <main class="screen results">
       <header class="banner">
         {score > 0 && <div class="stars" aria-hidden="true">★★★</div>}
         <h2>{newBest ? 'New best!' : score > 0 ? 'Nice round!' : "Time's up!"}</h2>
@@ -171,5 +170,5 @@ function Summary({ result, common, newBest, scene, leaderboard: lb, onAgain, onH
 
 export function Results(props: Props) {
   const [counting, setCounting] = useState(props.result.found.length > 0);
-  return counting ? <Tally result={props.result} scene={props.scene} onDone={() => setCounting(false)} /> : <Summary {...props} />;
+  return counting ? <Tally result={props.result} onDone={() => setCounting(false)} /> : <Summary {...props} />;
 }

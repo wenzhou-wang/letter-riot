@@ -1,43 +1,28 @@
-/* All colors and type live here. */
+/* All colors and type live here: white paper, black type, one blue for whatever is chosen. */
 :root {
   --font: 'Montserrat Variable', ui-rounded, system-ui, sans-serif;
 
-  --ink: #2b014d;
-  --tile: #34064f;
-  --tile-edge: #1d0236;
-  --tile-text: #ffffff;
-  --selected: #36fe85;
-  --mint: #15feca;
-  --warn: #ffd84d;
-  --bad: #ff4f6d;
   --white: #ffffff;
-  --panel: rgb(255 255 255 / 0.9);
+  --ink: #101014;
+  --blue: #2457ff;
 
-  --bg-home: radial-gradient(ellipse 90% 55% at 50% 42%, #90fffd 0%, rgb(144 255 253 / 0) 70%),
-    linear-gradient(170deg, #4abcfa 0%, #25a7fc 55%, #6e84f6 100%);
+  /* Greys, from the lightest surface to the text on something that can't be pressed. */
+  --panel: #f4f4f6;
+  --tile: #f1f1f4;
+  --line: #e4e4ea;
+  --muted: #5c5c66;
 
-  --timer-up: #f4586c;
-  --picked: #7115b7;
-  --picked-ring: #dcb4ff;
-  --release-flash: #c29af1;
-  --flash-bad: #fd4a51;
-  --flash-duplicate: #faff01;
-  --added: #86f8b6;
-  --podium: linear-gradient(180deg, #4b0f8c, #34064f);
-  --pink: #ff74dc;
-  --gold: #ffd84d;
+  /* What a released word's tiles say. */
+  --ok: #2fc77e;
+  --gold: #ffc83d;
+  --bad: #dc2b40;
 
-  --player-1: #36fe85;
-  --player-2: #ffd84d;
-  --player-3: #ff74dc;
-  --player-4: #4abcfa;
-  --player-5: #ff9a52;
-  --player-6: #b794ff;
-  --player-7: #15feca;
-  --player-8: #ff7186;
+  --player-1: #ff8f5a;
+  --player-2: #ffc83d;
+  --player-3: #5fd39a;
+  --player-4: #7fa6ff;
+  --player-5: #ff94b4;
+  --player-6: #bda0ff;
+  --player-7: #55cfe0;
+  --player-8: #ff7468;
 }
-
-/* One scene per round, in rotation. */
-.scene-blue { --scene: linear-gradient(160deg, #6676f7 0%, #28c8f7 60%, #26f6fa 100%); }
-.scene-pink { --scene: linear-gradient(180deg, #ee58cc 0%, #de52e9 55%, #e775f1 100%); }
-.scene-sunset { --scene: linear-gradient(135deg, #fcdda4 0%, #f7bb7f 28%, #ed49a3 68%, #d71da6 100%); }

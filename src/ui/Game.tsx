@@ -30,14 +30,13 @@ interface Props {
   live?: Live;
   round: Round;
   dict: Dictionary;
-  scene: string;
   onFinish: (result: RoundResult) => void;
   onQuit: () => void;
 }
 
 const LABELS = { ok: 'Added', duplicate: 'Already added', short: 'Too short', invalid: 'Not a word' };
 
-export function Game({ round, dict, scene, live, hints, onFinish, onQuit }: Props) {
+export function Game({ round, dict, live, hints, onFinish, onQuit }: Props) {
   const { config, board, solutions } = round;
   const [phase, setPhase] = useState<'countdown' | 'playing' | 'paused' | 'over'>(() =>
     live && Date.now() >= live.startsAt ? 'playing' : 'countdown',
@@ -198,7 +197,7 @@ export function Game({ round, dict, scene, live, hints, onFinish, onQuit }: Prop
   const bubble = (text: string) => <span class={`bubble ${text.length > 16 ? 'long' : ''}`}>{text}</span>;
 
   return (
-    <main class={`screen game scene-${scene} ${phase === 'over' ? 'time-up' : ''}`}>
+    <main class={`screen game ${phase === 'over' ? 'time-up' : ''}`}>
       <header class="hud">
         <button class="round-button" onClick={() => (live ? setLeaving(true) : setPhase('paused'))} aria-label={live ? 'Leave game' : 'Pause'}>
           {live ? '✕' : '❚❚'}

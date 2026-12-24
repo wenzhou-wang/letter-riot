@@ -11,8 +11,6 @@ import { setMuted, unlockAudio } from './sound';
 import { bestKey, configFor, loadSaved, persist, type Saved } from './storage';
 import { loadWords, type WordData } from './words';
 
-const SCENES = ['blue', 'pink', 'sunset'] as const;
-
 type Screen =
   | { name: 'home' }
   | { name: 'party' }
@@ -28,8 +26,6 @@ export function App() {
 
   const [sheet, setSheet] = useState<Start | null>(null);
 
-  const [rounds, setRounds] = useState(0);
-  const scene = SCENES[Math.max(0, rounds - 1) % SCENES.length];
 
   const load = () => {
     setFailed(false);
@@ -55,7 +51,6 @@ export function App() {
   const play = () => {
     if (!words) return;
     unlockAudio();
-    setRounds(rounds + 1);
     const config = configFor(saved);
     setScreen({ name: 'game', round: { config, ...makeBoard(config, words.dict, words.common) } });
   };
@@ -85,12 +80,11 @@ export function App() {
     return <Party saved={saved} words={words} leaderboard={leaderboard} onChange={(patch) => setSaved((s) => ({ ...s, ...patch }))} onExit={home} />;
   }
   if (screen.name === 'game' && words) {
-    return <Game key={screen.round.config.seed} round={screen.round} scene={scene} dict={words.dict} hints={screen.round.config.mode === 'daily' ? undefined : words.common} onFinish={finish} onQuit={home} />;
+    return <Game key={screen.round.config.seed} round={screen.round} dict={words.dict} hints={screen.round.config.mode === 'daily' ? undefined : words.common} onFinish={finish} onQuit={home} />;
   }
   if (screen.name === 'results' && words) {
     return (
       <Results
-        scene={scene}
         result={screen.result}
         common={words.common}
         newBest={screen.newBest}
