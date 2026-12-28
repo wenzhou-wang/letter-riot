@@ -1,4 +1,4 @@
-import type { GridSize, Mode } from '../core/types';
+import { MIN_LENGTHS, type GridSize, type MinLength, type Mode } from '../core/types';
 import { SoundIcon, TrophyIcon } from './Icons';
 import { Logo } from './Logo';
 import { bestKey, configFor, TIMERS, today, type Saved } from './storage';
@@ -9,6 +9,8 @@ export const MODES: { id: Mode; name: string; blurb: string }[] = [
   { id: 'daily', name: 'Daily', blurb: 'One board a day' },
   { id: 'survival', name: 'Survival', blurb: 'Words add time' },
 ];
+
+export const LENGTHS = MIN_LENGTHS.map((n): [MinLength, string] => [n, `${n} letters`]);
 
 export function Choice<T extends number>(props: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
   return (
@@ -73,7 +75,7 @@ export function Home({ saved, status, onChange, onPlay, onFriends, onLeaderboard
         {mode === 'classic' && (
           <>
             <Choice label="Time" value={saved.seconds} options={TIMERS.map((t) => [t, `${t}s`])} onPick={(seconds) => onChange({ seconds })} />
-            <Choice<3 | 4> label="Shortest word" value={saved.minLength} options={[[3, '3 letters'], [4, '4 letters']]} onPick={(minLength) => onChange({ minLength })} />
+            <Choice<MinLength> label="Shortest word" value={saved.minLength} options={LENGTHS} onPick={(minLength) => onChange({ minLength })} />
           </>
         )}
         {mode === 'survival' && <p class="note">Start with 30 seconds. Every word you find adds time.</p>}

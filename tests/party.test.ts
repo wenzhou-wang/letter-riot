@@ -107,7 +107,7 @@ describe('round options', () => {
 
   it('start with the defaults when nothing valid is sent', () => {
     const room = party.emptyRoom();
-    party.join(room, { key: 'key-ann-0000', name: 'Ann', create: true, settings: { size: 9, seconds: 'x', minLength: 5 } });
+    party.join(room, { key: 'key-ann-0000', name: 'Ann', create: true, settings: { size: 9, seconds: 'x', minLength: 6 } });
     expect(room.settings).toEqual(party.DEFAULT_SETTINGS);
   });
 
@@ -124,6 +124,13 @@ describe('round options', () => {
     const { room, ids: [ann] } = roomOf('ann');
     party.start(room, ann, { ...setup, seconds: 120, minLength: 4 }, 0);
     expect(room.settings).toEqual({ size: 4, seconds: 120, minLength: 4 });
+  });
+
+  it('allow rounds of 5+ letter words', () => {
+    const { room, ids: [ann] } = roomOf('ann');
+    expect(party.setSettings(room, ann, { minLength: 5 })).toBe(true);
+    expect(party.start(room, ann, { ...setup, minLength: 5 }, 0)).toBe(true);
+    expect(room.round!.setup.minLength).toBe(5);
   });
 
   it('are not changed by someone rejoining', () => {

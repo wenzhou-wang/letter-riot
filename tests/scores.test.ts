@@ -12,8 +12,8 @@ describe('leaderboard boards', () => {
   });
 
   it('accepts real boards and nothing else', () => {
-    for (const key of ['daily:2026-12-09', 'daily:2026-12-08', 'classic:5:60:4', 'survival:6:30:3']) expect(validBoard(key, now, true)).toBe(true);
-    for (const key of ['', 'classic:7:90:3', 'classic:4:45:3', 'survival:4:90:3', 'daily:2026-13-40', 'daily:nope', 'x'.repeat(200)]) {
+    for (const key of ['daily:2026-12-09', 'daily:2026-12-08', 'classic:5:60:4', 'classic:4:90:5', 'survival:6:30:3']) expect(validBoard(key, now, true)).toBe(true);
+    for (const key of ['', 'classic:7:90:3', 'classic:4:90:6', 'survival:4:30:5', 'classic:4:45:3', 'survival:4:90:3', 'daily:2026-13-40', 'daily:nope', 'x'.repeat(200)]) {
       expect(validBoard(key, now, false)).toBe(false);
     }
   });

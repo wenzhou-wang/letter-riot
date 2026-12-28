@@ -2,7 +2,7 @@
 // No DOM and no server APIs, so both sides share it and tests can drive it directly.
 import { findPath } from './board';
 import { wordPoints } from './rules';
-import type { Board, GridSize } from './types';
+import { MIN_LENGTHS, type Board, type GridSize, type MinLength } from './types';
 
 export const MAX_PLAYERS = 12;
 const MAX_WORDS = 600;
@@ -13,14 +13,14 @@ export const GRACE_MS = 4000;
 export interface RoundSetup {
   board: Board;
   seconds: number;
-  minLength: 3 | 4;
+  minLength: MinLength;
 }
 
 /** The host's choices for the next round. They live in the room, so whoever hosts next keeps them. */
 export interface RoomSettings {
   size: GridSize;
   seconds: number;
-  minLength: 3 | 4;
+  minLength: MinLength;
 }
 
 export const DEFAULT_SETTINGS: RoomSettings = { size: 4, seconds: 90, minLength: 3 };
@@ -159,6 +159,8 @@ export const hostId = (room: RoomState): number | undefined => room.players.find
 
 const playing = (room: RoomState): boolean => room.round !== null && room.results === null;
 
+const isMinLength = (n: unknown): n is MinLength => MIN_LENGTHS.includes(n as MinLength);
+
 /** Keeps the valid parts, so a bad message can't break a room. */
 function validSettings(input: unknown): Partial<RoomSettings> {
   const s = (typeof input === 'object' && input) || {};
@@ -166,7 +168,7 @@ function validSettings(input: unknown): Partial<RoomSettings> {
   const out: Partial<RoomSettings> = {};
   if (size === 4 || size === 5 || size === 6) out.size = size;
   if (Number.isInteger(seconds) && (seconds as number) >= 10 && (seconds as number) <= 600) out.seconds = seconds as number;
-  if (minLength === 3 || minLength === 4) out.minLength = minLength;
+  if (isMinLength(minLength)) out.minLength = minLength;
   return out;
 }
 
@@ -180,7 +182,7 @@ function validSetup(setup: RoundSetup | undefined): setup is RoundSetup {
     Number.isInteger(setup!.seconds) &&
     setup!.seconds >= 10 &&
     setup!.seconds <= 600 &&
-    (setup!.minLength === 3 || setup!.minLength === 4)
+    isMinLength(setup!.minLength)
   );
 }
 

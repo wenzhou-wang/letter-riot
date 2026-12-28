@@ -50,7 +50,7 @@ export function validBoard(key: string, now: number, write: boolean): boolean {
     const age = (now - date) / DAY_MS;
     return !Number.isNaN(age) && age >= -2 && age <= (write ? 2 : 8);
   }
-  return /^classic:[456]:(60|90|120):[34]$/.test(key) || /^survival:[456]:30:3$/.test(key);
+  return /^classic:[456]:(60|90|120):[345]$/.test(key) || /^survival:[456]:30:3$/.test(key);
 }
 
 const whole = (n: unknown, max: number): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;

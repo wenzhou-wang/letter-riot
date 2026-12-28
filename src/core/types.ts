@@ -1,4 +1,7 @@
 export type GridSize = 4 | 5 | 6;
+/** The choices for the shortest word that counts. */
+export const MIN_LENGTHS = [3, 4, 5] as const;
+export type MinLength = (typeof MIN_LENGTHS)[number];
 export type Mode = 'classic' | 'daily' | 'survival';
 
 export interface Board {
@@ -11,7 +14,7 @@ export interface RoundConfig {
   mode: Mode;
   size: GridSize;
   seconds: number;
-  minLength: 3 | 4;
+  minLength: MinLength;
   /** Same seed + same word list = same board (daily puzzle, and multiplayer later). */
   seed: string;
 }

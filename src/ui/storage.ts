@@ -1,10 +1,10 @@
-import type { GridSize, Mode, RoundConfig } from '../core/types';
+import type { GridSize, MinLength, Mode, RoundConfig } from '../core/types';
 
 export interface Saved {
   mode: Mode;
   size: GridSize;
   seconds: number;
-  minLength: 3 | 4;
+  minLength: MinLength;
   muted: boolean;
   /** Shown to friends in multiplayer. */
   name: string;

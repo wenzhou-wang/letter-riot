@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { BoardView } from '../../core/scores';
-import type { GridSize, Mode } from '../../core/types';
-import { Choice, MODES } from '../Home';
+import type { GridSize, MinLength, Mode } from '../../core/types';
+import { Choice, LENGTHS, MODES } from '../Home';
 import { TIMERS, today, type Saved } from '../storage';
 import { loadBoard } from './api';
 
@@ -9,7 +9,7 @@ export interface Start {
   mode: Mode;
   size: GridSize;
   seconds: number;
-  minLength: 3 | 4;
+  minLength: MinLength;
 }
 
 interface Props {
@@ -85,7 +85,7 @@ export function Leaderboard({ start, saved, onChange, onClose }: Props) {
         {mode === 'classic' && (
           <>
             <Choice label="Time" value={seconds} options={TIMERS.map((t) => [t, `${t}s`])} onPick={setSeconds} />
-            <Choice<3 | 4> label="Shortest word" value={minLength} options={[[3, '3 letters'], [4, '4 letters']]} onPick={setMinLength} />
+            <Choice<MinLength> label="Shortest word" value={minLength} options={LENGTHS} onPick={setMinLength} />
           </>
         )}
       </section>

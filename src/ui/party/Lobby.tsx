@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { RoomSettings, RoomView } from '../../core/party';
-import type { GridSize } from '../../core/types';
-import { Choice } from '../Home';
+import type { GridSize, MinLength } from '../../core/types';
+import { Choice, LENGTHS } from '../Home';
 import { TIMERS } from '../storage';
 import { Avatar } from './Avatar';
 import { inviteLink } from './config';
@@ -75,7 +75,7 @@ export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeav
           <section class="panel">
             <Choice<GridSize> label="Board" value={settings.size} options={[[4, '4×4'], [5, '5×5'], [6, '6×6']]} onPick={(size) => onSettings({ size })} />
             <Choice label="Time" value={settings.seconds} options={TIMERS.map((t) => [t, `${t}s`])} onPick={(seconds) => onSettings({ seconds })} />
-            <Choice<3 | 4> label="Shortest word" value={settings.minLength} options={[[3, '3 letters'], [4, '4 letters']]} onPick={(minLength) => onSettings({ minLength })} />
+            <Choice<MinLength> label="Shortest word" value={settings.minLength} options={LENGTHS} onPick={(minLength) => onSettings({ minLength })} />
           </section>
           <p class="note how">Words nobody else finds score double.</p>
           <button class="primary" disabled={!ready} onClick={onStart}>Start game</button>
