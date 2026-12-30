@@ -2,6 +2,8 @@ export type GridSize = 4 | 5 | 6;
 /** The choices for the shortest word that counts. */
 export const MIN_LENGTHS = [3, 4, 5] as const;
 export type MinLength = (typeof MIN_LENGTHS)[number];
+/** The choices for the length of a round, in seconds. */
+export const TIMERS = [60, 90, 120];
 export type Mode = 'classic' | 'daily' | 'survival';
 
 export interface Board {

@@ -1,9 +1,12 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { findPath } from '../core/board';
+import type { Rival } from '../core/challenge';
 import { wordPoints } from '../core/rules';
 import { byLength as lengthStats } from '../core/stats';
 import type { RoundResult } from '../core/types';
 import { BoardView } from './BoardView';
+import { verdictOn, Versus } from './Challenge';
 import { confetti } from './fx';
 import { LengthGroups } from './LengthGroups';
 import { useScorePost, type LeaderboardLink } from './leaderboard/useScorePost';
@@ -12,6 +15,10 @@ import { sfx } from './sound';
 interface Props {
   leaderboard?: LeaderboardLink;
   result: RoundResult;
+  /** Whose challenge this round answered. */
+  rival?: Rival;
+  /** The button that sends this board to a friend. */
+  challenge?: ComponentChildren;
   common: Set<string>;
   newBest: boolean;
   onAgain: () => void;
@@ -81,7 +88,7 @@ function Tally({ result, onDone }: { result: RoundResult; onDone: () => void }) 
   );
 }
 
-function Summary({ result, common, newBest, leaderboard: lb, onAgain, onHome }: Props) {
+function Summary({ result, rival, challenge, common, newBest, leaderboard: lb, onAgain, onHome }: Props) {
   const { board, solutions, found, score } = result;
   const mine = found.map((w) => w.word).sort(byLength);
   const have = new Set(mine);
@@ -96,8 +103,9 @@ function Summary({ result, common, newBest, leaderboard: lb, onAgain, onHome }: 
   const { badge, prompt } = useScorePost(result, lb);
 
   useEffect(() => {
-    if (score > 0) confetti(newBest ? 120 : 60);
-    if (newBest) sfx.win();
+    const won = rival ? score > rival.score : newBest;
+    if (score > 0 && (won || !rival)) confetti(won ? 120 : 60);
+    if (won) sfx.win();
   }, []);
 
   const list = tab === 'found' ? mine : everyWord ? missed : missed.filter((w) => common.has(w));
@@ -111,7 +119,7 @@ function Summary({ result, common, newBest, leaderboard: lb, onAgain, onHome }: 
     <main class="screen results">
       <header class="banner">
         {score > 0 && <div class="stars" aria-hidden="true">★★★</div>}
-        <h2>{newBest ? 'New best!' : score > 0 ? 'Nice round!' : "Time's up!"}</h2>
+        <h2>{rival ? verdictOn(score, rival) : newBest ? 'New best!' : score > 0 ? 'Nice round!' : "Time's up!"}</h2>
       </header>
 
       <div class="summary">
@@ -122,6 +130,8 @@ function Summary({ result, common, newBest, leaderboard: lb, onAgain, onHome }: 
         </div>
         <BoardView board={board} path={path} />
       </div>
+
+      {rival && <Versus score={score} rival={rival} />}
 
       {mine[0] && (
         <button class="longest" onClick={() => setPicked(mine[0])}>
@@ -160,6 +170,7 @@ function Summary({ result, common, newBest, leaderboard: lb, onAgain, onHome }: 
 
       <footer class="actions">
         <button class="secondary" onClick={onHome}>Menu</button>
+        {challenge}
         <button class="primary" onClick={onAgain}>Play again</button>
       </footer>
 

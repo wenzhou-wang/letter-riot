@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { pathToWord } from '../core/board';
 import { HINT_AFTER, hintTiles, pickHint } from '../core/hints';
+import type { Rival } from '../core/challenge';
 import type { Dictionary } from '../core/dictionary';
 import { judge, SURVIVAL_CAP_SECONDS, survivalBonus, wordPoints } from '../core/rules';
 import type { Board, FoundWord, RoundConfig, RoundResult } from '../core/types';
@@ -28,6 +29,8 @@ interface Props {
   /** Everyday words. Giving it turns on hints for a player who gets stuck. */
   hints?: ReadonlySet<string>;
   live?: Live;
+  /** Whose score to beat, in a round opened from a challenge link. */
+  rival?: Rival;
   round: Round;
   dict: Dictionary;
   onFinish: (result: RoundResult) => void;
@@ -36,7 +39,7 @@ interface Props {
 
 const LABELS = { ok: 'Added', duplicate: 'Already added', short: 'Too short', invalid: 'Not a word' };
 
-export function Game({ round, dict, live, hints, onFinish, onQuit }: Props) {
+export function Game({ round, dict, live, rival, hints, onFinish, onQuit }: Props) {
   const { config, board, solutions } = round;
   const [phase, setPhase] = useState<'countdown' | 'playing' | 'paused' | 'over'>(() =>
     live && Date.now() >= live.startsAt ? 'playing' : 'countdown',
@@ -51,7 +54,7 @@ export function Game({ round, dict, live, hints, onFinish, onQuit }: Props) {
   const [found, setFound] = useState<FoundWord[]>(() =>
     (live?.words ?? []).map((word) => ({ word, points: wordPoints(word) })).reverse(),
   );
-  const [notice, setNotice] = useState<{ verdict: Flash['verdict']; text: string; id: number } | null>(null);
+  const [notice, setNotice] = useState<{ verdict: Flash['verdict']; label: string; text: string; id: number } | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
 
   const words = useRef<FoundWord[]>(found);
@@ -155,10 +158,12 @@ export function Game({ round, dict, live, hints, onFinish, onQuit }: Props) {
     shown.current = 0;
     const word = pathToWord(board, selected);
     const verdict = judge(word, dict, new Set(words.current.map((w) => w.word)), config.minLength);
+    let label = LABELS[verdict];
     let text: string;
 
     if (verdict === 'ok') {
       const points = wordPoints(word);
+      if (rival && score <= rival.score && score + points > rival.score) label = 'You take the lead!';
       words.current = [{ word, points }, ...words.current];
       setFound(words.current);
       sfx.good(word.length);
@@ -177,7 +182,7 @@ export function Game({ round, dict, live, hints, onFinish, onQuit }: Props) {
     }
 
     // The label stays until the next word starts; the tiles run their own short animation.
-    setNotice({ verdict, text, id: performance.now() });
+    setNotice({ verdict, label, text, id: performance.now() });
     setFlash({ path: selected, verdict });
   };
 
@@ -204,7 +209,7 @@ export function Game({ round, dict, live, hints, onFinish, onQuit }: Props) {
         </button>
         <TimerPill seconds={seconds} fraction={remaining / 1000 / full} />
         <div class="score" key={score}>
-          <small>Score</small>
+          <small>{!rival ? 'Score' : score > rival.score ? 'Ahead!' : `Beat ${rival.score}`}</small>
           {score}
         </div>
       </header>
@@ -216,7 +221,7 @@ export function Game({ round, dict, live, hints, onFinish, onQuit }: Props) {
         ) : (
           notice && (
             <div class={`feedback ${notice.verdict}`} key={notice.id}>
-              <span class="label">{LABELS[notice.verdict]}</span>
+              <span class="label">{notice.label}</span>
               {bubble(notice.text)}
             </div>
           )

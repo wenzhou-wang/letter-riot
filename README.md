@@ -1,6 +1,6 @@
 # Letter Riot
 
-Mobile-first word grid party game (TypeScript, Preact, Vite). Solo (works offline after the first visit): Classic, Daily, Survival (stuck for 20 seconds? a hint lights up the start of a word). Multiplayer: private rooms on your own phones. Leaderboards.
+Mobile-first word grid party game (TypeScript, Preact, Vite). Solo (works offline after the first visit): Classic, Daily, Survival (stuck for 20 seconds? a hint lights up the start of a word). Challenge a friend with a link to the same board (no server involved: the link holds the board and your score). Multiplayer: private rooms on your own phones. Leaderboards.
 
     npm install
     npm run dev -- --host   # open the "Network" URL on a phone on the same Wi-Fi

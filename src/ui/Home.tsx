@@ -1,7 +1,7 @@
-import { MIN_LENGTHS, type GridSize, type MinLength, type Mode } from '../core/types';
+import { MIN_LENGTHS, TIMERS, type GridSize, type MinLength, type Mode } from '../core/types';
 import { SoundIcon, TrophyIcon } from './Icons';
 import { Logo } from './Logo';
-import { bestKey, configFor, TIMERS, today, type Saved } from './storage';
+import { bestKey, configFor, today, type Saved } from './storage';
 
 /** The leaderboard lists its tabs in this order too. */
 export const MODES: { id: Mode; name: string; blurb: string }[] = [

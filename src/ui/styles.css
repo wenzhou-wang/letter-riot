@@ -201,6 +201,12 @@ button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .summary .board { --board: min(42vw, 180px, 22dvh); }
 .longest { width: 100%; background: var(--panel); border-radius: 14px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-transform: uppercase; font-weight: 800; }
 .longest small { background: var(--blue); color: var(--white); border-radius: 999px; padding: 4px 10px; font-size: 10px; }
+/* A challenge: your score against the friend who sent it. The winner's half is blue. */
+.versus { width: 100%; display: flex; flex-shrink: 0; border-radius: 14px; overflow: hidden; }
+.versus p { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 14px; background: var(--panel); }
+.versus .ahead { background: var(--blue); color: var(--white); }
+.versus span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.2; }
+.versus strong { font-size: 24px; font-weight: 900; }
 .words { flex: 1; min-height: 170px; }
 .list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 6px; }
 .list .chip { background: var(--white); animation: none; }
@@ -215,7 +221,7 @@ button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .group b { min-width: 34px; text-align: right; font-size: 13px; }
 .group small { min-width: 40px; text-align: right; font-size: 11px; opacity: 0.7; }
 .actions { display: flex; gap: 10px; width: 100%; align-items: center; }
-.actions .primary { flex: 1; padding: 12px; }
+.actions > .primary { flex: 1; padding: 12px; }
 
 /* Leaderboard */
 .screen.sheet { position: fixed; inset: 0; z-index: 30; justify-content: flex-start; }
@@ -237,7 +243,7 @@ button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 /* Multiplayer */
 .back { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 14px; }
 .entry { justify-content: safe center; }
-.entry h2 { font-size: 26px; font-weight: 900; }
+.entry h2 { max-width: 100%; font-size: 26px; font-weight: 900; text-align: center; overflow-wrap: anywhere; }
 .entry input, .text-input { width: 100%; font: inherit; font-size: 20px; font-weight: 800; color: var(--ink); background: var(--white); border: 2px solid var(--ink); border-radius: 14px; padding: 10px 14px; user-select: text; -webkit-user-select: text; }
 .overlay .text-input { width: min(100%, 300px); }
 .entry input:focus, .text-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgb(36 87 255 / 0.18); }

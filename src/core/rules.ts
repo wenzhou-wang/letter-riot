@@ -11,6 +11,13 @@ export const wordPoints = (word: string): number => Math.max(1, word.length - 2)
 export const survivalBonus = (word: string): number => Math.min(12, 2 * word.length - 4);
 export const SURVIVAL_CAP_SECONDS = 60;
 
+/** Classic follows the player's options. Daily and Survival fix some of them. */
+export function modeRules({ mode, size, seconds, minLength }: Omit<RoundConfig, 'seed'>): Omit<RoundConfig, 'seed'> {
+  if (mode === 'daily') return { mode, size: 4, seconds: 120, minLength: 3 };
+  if (mode === 'survival') return { mode, size, seconds: 30, minLength: 3 };
+  return { mode, size, seconds, minLength };
+}
+
 export type Verdict = 'ok' | 'duplicate' | 'short' | 'invalid';
 
 export function judge(word: string, dict: Dictionary, found: ReadonlySet<string>, minLength: number): Verdict {

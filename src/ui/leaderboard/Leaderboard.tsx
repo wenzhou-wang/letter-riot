@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { BoardView } from '../../core/scores';
-import type { GridSize, MinLength, Mode } from '../../core/types';
+import { TIMERS, type GridSize, type MinLength, type Mode } from '../../core/types';
 import { Choice, LENGTHS, MODES } from '../Home';
-import { TIMERS, today, type Saved } from '../storage';
+import { today, type Saved } from '../storage';
 import { loadBoard } from './api';
 
 export interface Start {

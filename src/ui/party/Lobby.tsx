@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import type { RoomSettings, RoomView } from '../../core/party';
-import type { GridSize, MinLength } from '../../core/types';
+import { TIMERS, type GridSize, type MinLength } from '../../core/types';
 import { Choice, LENGTHS } from '../Home';
-import { TIMERS } from '../storage';
+import { share } from '../share';
 import { Avatar } from './Avatar';
 import { inviteLink } from './config';
 import { LeaveConfirm } from './LeaveConfirm';
@@ -32,17 +32,8 @@ export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeav
 
   const invite = async () => {
     const url = inviteLink(code);
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'Letter Riot', text: `Join my Letter Riot room ${code}`, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setShared('Link copied');
-    } catch (error) {
-      // Closing the share sheet is not a failure.
-      if ((error as Error).name !== 'AbortError') setShared(url);
-    }
+    const outcome = await share(`Join my Letter Riot room ${code}`, url);
+    if (outcome !== 'shared') setShared(outcome === 'copied' ? 'Link copied' : url);
   };
 
   return (

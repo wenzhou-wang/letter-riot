@@ -1,4 +1,5 @@
-import type { GridSize, MinLength, Mode, RoundConfig } from '../core/types';
+import { modeRules } from '../core/rules';
+import { TIMERS, type GridSize, type MinLength, type Mode, type RoundConfig } from '../core/types';
 
 export interface Saved {
   mode: Mode;
@@ -13,10 +14,11 @@ export interface Saved {
   best: Record<string, number>;
   /** First score of each day; later plays are practice. */
   daily: Record<string, number>;
+  /** Boards from challenge links, by their letters: the first score, or null when that round never finished. */
+  seen: Record<string, number | null>;
 }
 
 const KEY = 'letter-riot:v1';
-export const TIMERS = [60, 90, 120];
 
 const DEFAULTS: Saved = {
   mode: 'classic',
@@ -28,6 +30,7 @@ const DEFAULTS: Saved = {
   leaderboard: false,
   best: {},
   daily: {},
+  seen: {},
 };
 
 export function loadSaved(): Saved {
@@ -53,16 +56,17 @@ export function today(date = new Date()): string {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-export function configFor(saved: Saved): RoundConfig {
-  const seed = `${Date.now()}-${Math.random()}`;
-  switch (saved.mode) {
-    case 'daily':
-      return { mode: 'daily', size: 4, seconds: 120, minLength: 3, seed: `daily:${today()}` };
-    case 'survival':
-      return { mode: 'survival', size: saved.size, seconds: 30, minLength: 3, seed };
-    default:
-      return { mode: 'classic', size: saved.size, seconds: saved.seconds, minLength: saved.minLength, seed };
-  }
+export const configFor = (options: Pick<Saved, 'mode' | 'size' | 'seconds' | 'minLength'>): RoundConfig => ({
+  ...modeRules(options),
+  seed: options.mode === 'daily' ? `daily:${today()}` : `${Date.now()}-${Math.random()}`,
+});
+
+const KEEP_SEEN = 50;
+
+/** Notes a challenge board. The first score stays; the oldest boards are forgotten. */
+export function remember(seen: Saved['seen'], letters: string, score: number | null): Saved['seen'] {
+  const { [letters]: before = null, ...rest } = seen;
+  return Object.fromEntries([...Object.entries(rest), [letters, before ?? score]].slice(-KEEP_SEEN));
 }
 
 export const bestKey = (c: RoundConfig): string => `${c.mode}:${c.size}:${c.seconds}:${c.minLength}`;
