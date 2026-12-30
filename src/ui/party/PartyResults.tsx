@@ -11,6 +11,7 @@ import { useScorePost, type LeaderboardLink } from '../leaderboard/useScorePost'
 import { sfx } from '../sound';
 import { Avatar, playerColor } from './Avatar';
 import { LeaveConfirm } from './LeaveConfirm';
+import { ReactionCorner, Reactions } from './Reactions';
 import { Wins } from './Wins';
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
   common: Set<string>;
   onAgain: () => void;
   onSettings: () => void;
+  onReact: (emoji: string) => void;
   onLeave: () => void;
 }
 
@@ -30,7 +32,7 @@ const PAGE = 120;
 const byLength = (a: string, b: string) => b.length - a.length || a.localeCompare(b);
 
 /** What the shared TV would show: every word, who found it, and the scores climbing. */
-function Tally({ results, board, you, onDone }: { results: Standing[]; board: Board; you: number; onDone: () => void }) {
+function Tally({ results, board, you, onReact, onDone }: { results: Standing[]; board: Board; you: number; onReact: (emoji: string) => void; onDone: () => void }) {
   const queue = useMemo(() => {
     const words = new Map<string, { id: number; name: string; points: number; unique: boolean }[]>();
     for (const { id, name, words: mine } of results) {
@@ -103,6 +105,7 @@ function Tally({ results, board, you, onDone }: { results: Standing[]; board: Bo
         ))}
       </section>
 
+      {results.length > 1 && <Reactions onReact={onReact} />}
       <button class="secondary" onClick={onDone}>Skip</button>
     </main>
   );
@@ -110,7 +113,7 @@ function Tally({ results, board, you, onDone }: { results: Standing[]; board: Bo
 
 type Posting = ReturnType<typeof useScorePost> & { score: number };
 
-function Standings({ view, results, board, solutions, common, onAgain, onSettings, onLeave, score, badge, prompt }: Props & Posting) {
+function Standings({ view, results, board, solutions, common, onAgain, onSettings, onReact, onLeave, score, badge, prompt }: Props & Posting) {
   const mine = results.find((p) => p.id === view.you);
   const [selected, setSelected] = useState(mine?.id ?? results[0].id);
   const [tab, setTab] = useState<'player' | 'missed'>('player');
@@ -153,6 +156,7 @@ function Standings({ view, results, board, solutions, common, onAgain, onSetting
         {best > 0 && <div class="stars" aria-hidden="true">★★★</div>}
         <h2>{title}</h2>
       </header>
+      {view.players.length > 1 && <ReactionCorner onReact={onReact} />}
 
       <div class="summary">
         {badge && (
@@ -259,7 +263,7 @@ export function PartyResults(props: Props) {
   useEffect(() => () => props.leaderboard?.onClose(), []);
 
   return counting ? (
-    <Tally results={props.results} board={props.board} you={props.view.you} onDone={() => setCounting(false)} />
+    <Tally results={props.results} board={props.board} you={props.view.you} onReact={props.onReact} onDone={() => setCounting(false)} />
   ) : (
     <Standings {...props} {...posting} score={own.score} />
   );

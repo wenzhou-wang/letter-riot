@@ -76,6 +76,8 @@ export default {
 
 export class Room extends DurableObject<Env> {
   private room = party.emptyRoom();
+  /** When each player last reacted. */
+  private reacted = new Map<number, number>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -120,7 +122,7 @@ export class Room extends DurableObject<Env> {
           other.close(4000, 'replaced');
         }
       }
-      socket.serializeAttachment({ id: result.id });
+      socket.serializeAttachment({ id: result.id, reactions: message.reactions === true });
       await this.commit(now, true);
     } else if (id === undefined) {
       return;
@@ -130,6 +132,14 @@ export class Room extends DurableObject<Env> {
       if (party.setSettings(this.room, id, message.settings)) await this.commit(now, true);
     } else if (message?.type === 'words') {
       if (party.addWords(this.room, id, message, now)) await this.commit(now, false);
+    } else if (message?.type === 'react') {
+      // A little slack, since messages can arrive closer together than they were sent.
+      if (!party.canReact(this.room, message.emoji) || now - (this.reacted.get(id) ?? 0) < party.REACTION_GAP_MS / 2) return;
+      this.reacted.set(id, now);
+      for (const other of this.ctx.getWebSockets()) {
+        const to = this.attached(other);
+        if (to?.reactions && to.id !== id) this.send(other, { type: 'reaction', id, emoji: message.emoji });
+      }
     } else if (message?.type === 'remove') {
       if (!party.remove(this.room, id, message.id)) return;
       for (const other of this.ctx.getWebSockets()) {
@@ -190,8 +200,12 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  private attached(socket: WebSocket): { id: number; reactions?: boolean } | null {
+    return socket.deserializeAttachment();
+  }
+
   private idOf(socket: WebSocket): number | undefined {
-    return (socket.deserializeAttachment() as { id: number } | null)?.id;
+    return this.attached(socket)?.id;
   }
 
   private send(socket: WebSocket, message: party.ServerMessage): void {

@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { RoomSettings, RoomView } from '../../core/party';
+import { REACTION_GAP_MS, type RoomSettings, type RoomView } from '../../core/party';
 import { makeBoard } from '../../core/rules';
 import type { Board } from '../../core/types';
 import { solve } from '../../core/solver';
 import { BoardView } from '../BoardView';
+import { floatReaction } from '../fx';
 import { Game } from '../Game';
-import { unlockAudio } from '../sound';
+import { sfx, unlockAudio } from '../sound';
 import type { LeaderboardLink } from '../leaderboard/useScorePost';
 import type { Saved } from '../storage';
 import { useWakeLock } from '../wakeLock';
 import type { WordData } from '../words';
+import { playerColor } from './Avatar';
 import { codeFromHash, newCode, playerKey, SERVER_URL } from './config';
 import { connect, type Link, type LinkStatus } from './connection';
 import { Lobby } from './Lobby';
@@ -67,6 +69,16 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
   const link = useRef<Link | null>(null);
   /** This round's words, kept here so they survive a dropped connection. */
   const mine = useRef({ round: 0, words: new Set<string>(), done: false });
+  /** The newest view, for reactions, which arrive outside of a render. */
+  const latest = useRef<RoomView | null>(null);
+  const reactedAt = useRef(0);
+
+  const showReaction = (id: number, emoji: string) => {
+    const room = latest.current;
+    const from = room?.players.find((p) => p.id === id);
+    if (!room || !from || room.phase === 'playing') return;
+    if (floatReaction(emoji, id === room.you ? 'You' : from.name, playerColor(id))) sfx.react();
+  };
 
   useEffect(() => {
     if (!session) return;
@@ -77,7 +89,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
     let create = session.create;
     link.current = connect(
       `${SERVER_URL}/room/${session.code}`,
-      () => ({ type: 'join', key: playerKey(), name: session.name, create, settings: { size: saved.size, seconds: saved.seconds, minLength: saved.minLength } }),
+      () => ({ type: 'join', key: playerKey(), name: session.name, create, settings: { size: saved.size, seconds: saved.seconds, minLength: saved.minLength }, reactions: true }),
       {
         status: setStatus,
         message: (message) => {
@@ -86,7 +98,12 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
             setSession(null);
             return;
           }
+          if (message.type === 'reaction') {
+            showReaction(message.id, message.emoji);
+            return;
+          }
           create = false;
+          latest.current = message;
           history.replaceState(null, '', `#room=${session.code}`);
           const { round, phase } = message;
           if (round) {
@@ -132,6 +149,14 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
     setError('');
     setStatus('open');
     setSession({ code, create, name: display });
+  };
+
+  const react = (emoji: string) => {
+    // Shown here at once, so don't show what the others won't get.
+    if (status !== 'open' || Date.now() - reactedAt.current < REACTION_GAP_MS) return;
+    reactedAt.current = Date.now();
+    link.current?.send({ type: 'react', emoji });
+    if (latest.current) showReaction(latest.current.you, emoji);
   };
 
   const leave = () => {
@@ -221,7 +246,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
 
 
     if (view.phase === 'lobby' || !round || (view.phase === 'results' && editing)) {
-      return <Lobby code={session.code} view={view} settings={options} ready={!!words} onSettings={changeOptions} onStart={start} onLeave={leave} onRemove={(id) => link.current?.send({ type: 'remove', id })} />;
+      return <Lobby code={session.code} view={view} settings={options} ready={!!words} onSettings={changeOptions} onStart={start} onReact={react} onLeave={leave} onRemove={(id) => link.current?.send({ type: 'remove', id })} />;
     }
     const config = { mode: 'classic' as const, size: round.board.size, seconds: round.seconds, minLength: round.minLength, seed: `${session.code}-${round.number}` };
     if (view.phase === 'results' && view.results?.length) {
@@ -237,6 +262,7 @@ export function Party({ saved, words, leaderboard, onChange, onExit }: Props) {
           common={words.common}
           onAgain={start}
           onSettings={() => setEditing(true)}
+          onReact={react}
           onLeave={leave}
         />
       );

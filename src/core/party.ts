@@ -10,6 +10,11 @@ export const COUNTDOWN_MS = 3000;
 /** How long to wait for last words after the clock ends. */
 export const GRACE_MS = 4000;
 
+/** What players can send each other between rounds. */
+export const REACTIONS = ['😂', '🔥', '😱', '👏', '😭'];
+/** The shortest time between two reactions from one player. */
+export const REACTION_GAP_MS = 200;
+
 export interface RoundSetup {
   board: Board;
   seconds: number;
@@ -57,10 +62,12 @@ export interface LiveRound extends RoundSetup {
 }
 
 export type ClientMessage =
-  | { type: 'join'; key: string; name: string; create: boolean; settings?: RoomSettings }
+  /** `reactions` says this copy of the game can show them. An older one, still open in a tab, would break. */
+  | { type: 'join'; key: string; name: string; create: boolean; settings?: RoomSettings; reactions?: boolean }
   | { type: 'settings'; settings: Partial<RoomSettings> }
   | { type: 'start'; round: RoundSetup }
   | { type: 'words'; round: number; words: string[]; done?: boolean }
+  | { type: 'react'; emoji: string }
   | { type: 'leave' }
   | { type: 'remove'; id: number };
 
@@ -74,7 +81,7 @@ export interface RoomView {
   results: Standing[] | null;
 }
 
-export type ServerMessage = RoomView | { type: 'error'; message: string };
+export type ServerMessage = RoomView | { type: 'reaction'; id: number; emoji: string } | { type: 'error'; message: string };
 
 export interface RoomState {
   nextId: number;
@@ -229,6 +236,9 @@ export function addWords(
   if (message.done && !round.done.includes(id)) round.done.push(id);
   return true;
 }
+
+/** Not during a round, when it would be in the way. */
+export const canReact = (room: RoomState, emoji: unknown): emoji is string => !playing(room) && REACTIONS.includes(emoji as string);
 
 export function standings(entries: { id: number; name: string; words: string[] }[]): Standing[] {
   const finders = new Map<string, number>();

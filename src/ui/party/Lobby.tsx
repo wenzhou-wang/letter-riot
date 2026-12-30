@@ -6,6 +6,7 @@ import { share } from '../share';
 import { Avatar } from './Avatar';
 import { inviteLink } from './config';
 import { LeaveConfirm } from './LeaveConfirm';
+import { Reactions } from './Reactions';
 import { Wins } from './Wins';
 
 interface Props {
@@ -16,12 +17,13 @@ interface Props {
   /** Only the host's change is accepted. */
   onSettings: (patch: Partial<RoomSettings>) => void;
   onStart: () => void;
+  onReact: (emoji: string) => void;
   onLeave: () => void;
   /** Host only. */
   onRemove: (id: number) => void;
 }
 
-export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeave, onRemove }: Props) {
+export function Lobby({ code, view, settings, ready, onSettings, onStart, onReact, onLeave, onRemove }: Props) {
   const [shared, setShared] = useState('');
   const [leaving, setLeaving] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
@@ -39,6 +41,7 @@ export function Lobby({ code, view, settings, ready, onSettings, onStart, onLeav
   return (
     <main class="screen home lobby">
       <button class="round-button back" onClick={() => setLeaving(true)} aria-label="Leave room">✕</button>
+      {view.players.length > 1 && <Reactions onReact={onReact} />}
       <p class="note room-label">Room code</p>
       <div class="room-code" aria-label={`Room code ${code}`}>
         {[...code].map((letter, i) => <span class="logo-tile" key={i}>{letter}</span>)}

@@ -183,3 +183,19 @@ describe('removing a player', () => {
     expect(JSON.stringify(party.view(room, ann, 0))).not.toContain('key-');
   });
 });
+
+describe('reactions', () => {
+  it('are for the lobby and the results, not the round', () => {
+    const { room, ids: [ann] } = roomOf('ann', 'bo');
+    expect(party.canReact(room, '🔥')).toBe(true);
+    party.start(room, ann, setup, 0);
+    expect(party.canReact(room, '🔥')).toBe(false);
+    party.finishIfReady(room, 1e9);
+    expect(party.canReact(room, '🔥')).toBe(true);
+  });
+
+  it('only come from the list', () => {
+    const { room } = roomOf('ann', 'bo');
+    for (const bad of ['💩', 'hello', '', undefined, 5, ['🔥']]) expect(party.canReact(room, bad)).toBe(false);
+  });
+});

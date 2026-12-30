@@ -85,6 +85,11 @@ export const sfx = {
   hint() {
     tone(880, 0.14, 'sine', 0, 0.06);
   },
+  /** A soft bubble pop. */
+  react() {
+    tone(620, 0.08, 'sine', 0, 0.07);
+    tone(930, 0.1, 'sine', 0.05, 0.05);
+  },
   warn() {
     tone(988, 0.05, 'square', 0, 0.04);
   },
